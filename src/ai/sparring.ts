@@ -1,5 +1,6 @@
 import { FIGHTERS } from '../data';
-import { Btn, NO_INPUT, type InputFrame, type MoveSlot, type World } from '../sim/types';
+import { Btn, NO_INPUT, type FighterId, type InputFrame, type MoveSlot, type World } from '../sim/types';
+import { createWorld, step } from '../sim/world';
 import type { Cpu } from './cpu';
 
 /**
@@ -115,13 +116,20 @@ export function createOneTrick(slot: MoveSlot, seed: number, late = 12): Cpu {
     const f = w.fighters[id], dx = foe.x - f.x, d = sgn(dx), dist = Math.abs(dx);
     if (f.state === 'ledge') return tap(at(-sgn(f.x)));
     if (!f.grounded && offRoof(w, f)) return goHome(w, id, true, tap);
+    if (f.state === 'hold') return tap(at(sgn(f.x)));
     const push = slot === 'nspecial' || slot === 'jab' || y ? 0 : slot === 'ftilt' ? d * 0.5 : d;
     const range = slot === 'dash' ? 190 : slot.endsWith('special') && slot !== 'dspecial' ? 330 : slot === 'grab' ? 95 : 125;
     if (dist < range && f.grounded && (f.facing === d || push)) {
       if (slot === 'dash' && f.state !== 'run' && f.state !== 'dash') return at(d);
       return tap(at(push, y, btn), 3 + Math.floor(rnd() * 3));
     }
-    if (f.state === 'hold') return tap(at(sgn(f.x)));
     return Math.abs(f.x) > w.stage.main.x2 - 60 && f.x * d > 0 ? NO_INPUT : at(dist > 200 ? d : d * 0.6);
   });
+}
+
+/** Plays one match to the end without a screen. `watch` sees the world after every tick. */
+export function bout(chars: FighterId[], minds: Cpu[], seed: number, stage?: string, watch?: (w: World) => void): World {
+  const w = createWorld(chars.map((char) => ({ char })), { stocks: 3, time: 420, training: false }, seed, stage);
+  for (let t = 0; t < 60 * 460 && w.phase !== 'end'; t++) { step(w, minds.map((c, i) => c.think(w, i))); watch?.(w); }
+  return w;
 }

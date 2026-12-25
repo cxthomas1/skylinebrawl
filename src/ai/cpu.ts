@@ -28,12 +28,16 @@ const SKILL: Record<1 | 2 | 3 | 4, Skill> = {
   4: { react: 8, gap: [3, 7], rest: [0, 8], attack: 0.9, defend: 0.78, di: 0.95, tech: 0.85, combo: 0.97, edge: 0.8, noise: 0.15, nerve: 0.8, mash: 5, pummels: 3 },
 };
 
-/** Ballast is easier to play badly than the others, Tourbillon harder: low levels shift a little to even that out. */
-const OFFSET: Record<FighterId, number> = { ballast: -0.25, tourbillon: 0.18, fresnel: 0.04, gavel: 0 };
-/** Level 1 to 9 as a tier from 1 to 4. The first steps are small, so a newcomer can climb them. */
+/** Evens the fighters out where their tools are not equally easy: Ballast is simple to play badly, Tourbillon is
+ *  not. Added to the tier: up to 1.5, then at 2.2, gone by 3. Checked with npm run balance. */
+const OFFSET: Record<FighterId, [number, number]> = { ballast: [-0.28, -0.01], tourbillon: [0.14, -0.02], fresnel: [0.055, -0.03], gavel: [-0.01, 0.08] };
+/** Level 1 to 9 as a tier from 1 to 4. Small steps up to 5, where beginners are; checked with the models in sparring.ts. */
+const TIER = [1, 1.16, 1.33, 1.5, 1.75, 2.25, 2.85, 3.45, 4];
 export function tierOf(cpuLevel: Level, char?: FighterId): number {
-  const base = 1 + 3 * Math.pow((clamp(cpuLevel, 1, 9) - 1) / 8, 1.5);
-  return Math.max(1, base + (char ? OFFSET[char] : 0) * clamp((2.6 - base) / 1.2, 0, 1));
+  const base = TIER[Math.round(clamp(cpuLevel, 1, 9)) - 1];
+  if (!char) return base;
+  const [low, mid] = OFFSET[char], t = clamp((base - 1.5) / 0.7, 0, 1);
+  return Math.max(1, base + (low + (mid - low) * t) * clamp((3 - base) / 0.8, 0, 1));
 }
 
 function skillAt(tier: number): Skill {
@@ -43,7 +47,6 @@ function skillAt(tier: number): Skill {
     const u = b[k as keyof Skill];
     return [k, Array.isArray(v) ? v.map((n, i) => mix(n, (u as number[])[i])) : mix(v, u as number)];
   })) as unknown as Skill;
-  for (const k of ['react', 'mash', 'pummels'] as const) out[k] = Math.round(out[k]);
   return out;
 }
 
@@ -60,8 +63,8 @@ const GROUND = new Set(['idle', 'walk', 'dash', 'run', 'brake', 'crouch']);
 const sign = (v: number): 1 | -1 => (v < 0 ? -1 : 1);
 
 export function createCpu(cpuLevel: Level, seed: number, char?: FighterId): Cpu {
-  /** 1 to 4, fractional. */
-  const level = tierOf(cpuLevel, char), novice = cpuLevel < 2, showy = cpuLevel >= 5;
+  /** 1 to 4, fractional. `grade` leaves the fighter out: what a level knows how to do is the same for all of them. */
+  const level = tierOf(cpuLevel, char), grade = tierOf(cpuLevel), novice = cpuLevel < 2, showy = cpuLevel >= 5;
   const K = skillAt(level), eyes = new Eyes(K.react);
   let s0 = (seed * 2654435761 + Math.round(level * 97)) | 0;
   const rnd = () => {
@@ -163,7 +166,7 @@ export function createCpu(cpuLevel: Level, seed: number, char?: FighterId): Cpu 
       let hold = 3, kb = 1;
       if (def.charge) {
         const spare = Math.min(def.charge.max, busy - c.frame - lead - 3);
-        if (spare > 6 && level >= 1.7) { hold = def.charge.at + Math.floor(spare); kb = 1 + (def.charge.kb - 1) * (spare / def.charge.max); }
+        if (spare > 6 && grade >= 1.7) { hold = def.charge.at + Math.floor(spare); kb = 1 + (def.charge.kb - 1) * (spare / def.charge.max); }
       }
       const r = rate(w, f, slot, def, c, lead + (hold > 3 ? hold - def.charge!.at : 0), kb);
       out.push({ u: r.u * scale, seq: [{ at: 0, btn, x, y, hold }], drift: 0, slot, sure: r.sure });
@@ -556,7 +559,7 @@ export function createCpu(cpuLevel: Level, seed: number, char?: FighterId): Cpu 
     if (off) return stick(homeStick(w, f));
     if (m.airborne && script !== 'secondhand') {
       const last = Math.max(0, ...m.hits.map((h) => h.to));
-      if (m.connected || m.frame > last) { if (airDir && chance(0.12)) airDir = level > 2.4 ? -sign(foe.x - f.x) : 0; } else airDir = Math.abs(foe.x - f.x) < 20 ? 0 : sign(foe.x - f.x);
+      if (m.connected || m.frame > last) { if (airDir && chance(0.12)) airDir = grade > 2.4 ? -sign(foe.x - f.x) : 0; } else airDir = Math.abs(foe.x - f.x) < 20 ? 0 : sign(foe.x - f.x);
       if (fall && f.vy > 0 && !f.fastfall && m.frame >= last - 3 && m.slot.endsWith('air')) { fall = false; return stick(airDir * 0.5, 1); }
       return stick(airDir, fall && f.fastfall && lastOut.y > 0.5 ? 1 : 0);
     }
@@ -679,7 +682,7 @@ export function createCpu(cpuLevel: Level, seed: number, char?: FighterId): Cpu 
     if (mode === 'back') {
       // Cornered: walk back in rather than hug the lip.
       if (Math.abs(back) > m.x2 - 60) { mode = 'press'; return stick(0); }
-      return moveTo(w, f, back, level >= 1.7);
+      return moveTo(w, f, back, grade >= 1.7);
     }
     return Math.abs(dist - hover) < 45 ? moveTo(w, f, f.x, false) : moveTo(w, f, at.x - sign(dx) * hover, dist > hover + 150);
   }
@@ -690,7 +693,7 @@ export function createCpu(cpuLevel: Level, seed: number, char?: FighterId): Cpu 
     // Heading for the drop with nothing planned: steer back in.
     const landX = f.x + f.vx * clamp((m.y - f.y) / 9, 4, 40);
     if (offStage(w, f, -4) || (Math.abs(landX) > m.x2 - 20 && Math.abs(f.x) > m.x2 - 130)) {
-      if (level > 2.4 && now >= nextAct && offStage(w, foe, 10) && foe.state !== 'ledge' && Math.abs(f.x) < m.x2 + 200 && f.y < 60) {
+      if (grade > 2.4 && now >= nextAct && offStage(w, foe, 10) && foe.state !== 'ledge' && Math.abs(f.x) < m.x2 + 200 && f.y < 60) {
         // Already out here with them: swing if it is free and there is still a way home.
         nextAct = now + 4;
         const o: Choice[] = []; airChoices(w, f, o);
@@ -703,7 +706,7 @@ export function createCpu(cpuLevel: Level, seed: number, char?: FighterId): Cpu 
     if (f.state === 'helpless') return stick(clamp(-f.x / 100, -1, 1));
     const d = defend(w, f);
     if (d) return d;
-    const below = at.y > f.y + 60 && Math.abs(dx) < 170, danger = f.state === 'tumble' || (below && f.vy > 0 && foe.state !== 'attack' && f.damage > 40 && level >= 1.7);
+    const below = at.y > f.y + 60 && Math.abs(dx) < 170, danger = f.state === 'tumble' || (below && f.vy > 0 && foe.state !== 'attack' && f.damage > 40 && grade >= 1.7);
     if (now >= nextAct) {
       nextAct = now + Math.max(2, span(K.gap) * 0.6);
       if (wantsUltimate(w, f) && chance(0.35)) return tapNow(Btn.ULT);

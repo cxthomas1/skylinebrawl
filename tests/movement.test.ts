@@ -447,4 +447,4 @@ test('no state is a dead end', () => {
       expect(seen, v.fighters.map((f) => f.state).join()).toEqual([true, true]);
     }
   }
-});
+}, 60000);

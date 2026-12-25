@@ -82,7 +82,7 @@ const STATES: [string, FighterState, number[], (f: Fighter, i: number, w: World)
   ['ledgeclimb', 'ledgeclimb', [8, 17, 22], (f, i) => { f.grounded = false; set(f, 'ledgeclimb', 28); void i; }],
   ['reel', 'reel', [10], (f) => { f.grounded = false; f.vx = 12; f.vy = -4; set(f, 'reel'); }],
   ['respawn', 'respawn', [20], (f) => { f.invuln = 0; set(f, 'respawn'); }],
-  ['taunt', 'taunt', [6, 14, 18, 22, 30, 34, 42, 46, 56], (f) => { f.v.taunts = 12; set(f, 'taunt', 60); }],
+  ['taunt', 'taunt', [6, 14, 18, 22, 30, 34, 42, 46, 56], (f) => { f.v.taunts = Number(q.get('n') ?? 12); set(f, 'taunt', 60); }],
   ['win', 'win', [30, 60, 90], (f) => set(f, 'win')],
   ['lose', 'lose', [60], (f) => set(f, 'lose')],
 ];

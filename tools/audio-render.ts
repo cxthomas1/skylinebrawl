@@ -2,13 +2,16 @@
  * Renders the game's own audio code through OfflineAudioContext and measures the result.
  * Runs in a browser page; tools/audio-render.mjs drives it and prints the tables.
  */
+import { createCpu } from '../src/ai/cpu';
 import { createAudio } from '../src/audio/audio';
+import type { VoiceId } from '../src/audio/bank';
 import { createPlayer } from '../src/audio/player';
 import { createRig, MUSIC_TRIM, SFX_TRIM, taper } from '../src/audio/rig';
 import { Sfx } from '../src/audio/sfx';
 import { SONGS as MAIN, SUDDEN } from '../src/audio/songs';
 import type { MenuSound } from '../src/audio/sfx';
 import type { FighterId, HitFx, SimEvent, World } from '../src/sim/types';
+import { createWorld, step as simStep } from '../src/sim/world';
 
 const SR = 48000;
 const SONGS = { ...MAIN, sudden: SUDDEN };
@@ -187,7 +190,12 @@ export interface Job {
   fx?: [number, string][];
   vol?: { master: number; music: number; sfx: number };
   wav?: boolean; image?: boolean; lite?: boolean;
+  /** A real CPU match, from the first count, through the real sim. `voices` false = the same match with everybody mute. */
+  fight?: { chars: FighterId[]; level: number; seed: number; stocks: number; time: number; voices?: boolean };
 }
+/** Every line spoken in the last fight: second, who, what. And how many mouths were open at once at most. */
+let spoken: { at: number; mouth: number; line: string }[] = [];
+let crowd = 0, desk = 0;
 
 /** Same loop as the live game: stop the clock every 50 ms, schedule what is next, go on. */
 async function render(job: Job): Promise<[Float32Array, Float32Array]> {
@@ -200,12 +208,36 @@ async function render(job: Job): Promise<[Float32Array, Float32Array]> {
   const player = job.music ? createPlayer(rig, SONGS[job.music], 0.05) : null;
   player?.intensity(job.intensity ?? 0.5, true);
   if (job.solo) player?.solo(job.solo);
-  const hop = job.fx?.length ? 0.05 : 0.25;
+  const hop = job.fx?.length || job.fight ? 0.05 : 0.25;
   let cursor = 0.02;
   const sfx = new Sfx(rig, () => cursor);
-  const todo = [...(job.fx ?? [])].sort((a, b) => a[0] - b[0]);
+  spoken = []; crowd = 0; desk = 0;
+  const talk = sfx.say.bind(sfx), mouths = (sfx as unknown as { mouths: Map<number, { v: { end: number } }> }).mouths;
+  sfx.say = (mouth, line, o) => {
+    if (job.fight?.voices === false) return;
+    const was = mouths.get(mouth);
+    talk(mouth, line, o);
+    if (mouths.get(mouth) !== was && mouths.has(mouth)) spoken.push({ at: cursor, mouth, line });
+    crowd = Math.max(crowd, [...mouths.values()].filter((m) => m.v.end > cursor).length);
+  };
+  const g = job.fight;
+  const w = g ? createWorld(g.chars.map((char, i) => ({ char, palette: i })), { stocks: g.stocks, time: g.time, training: false, timed: false }, g.seed) : null;
+  const cpus = g?.chars.map((c, i) => createCpu(g.level, g.seed + i * 7919, c)) ?? [];
+  let ticks = 0;
+  const fight = (until: number): void => {
+    while (w && ticks / 60 + 0.1 < until) {
+      cursor = Math.max(ticks / 60 + 0.1, until - hop + 0.001);
+      simStep(w, cpus.map((c, i) => c.think(w, i)));
+      for (const e of w.events) sfx.event(e, w);
+      sfx.state(w);
+      desk = Math.max(desk, sfx.pool.count);
+      ticks++;
+    }
+  };
+  const todo = (job.fx ?? []).flatMap(spread).sort((a, b) => a[0] - b[0]);
   const step = (now: number): void => {
     player?.pump(now + 0.3);
+    fight(now + hop);
     while (todo.length && todo[0][0] < now + hop) { const [t, name] = todo.shift()!; cursor = Math.max(t, now + 0.001); fire(sfx, name); }
   };
   step(0);
@@ -214,20 +246,25 @@ async function render(job: Job): Promise<[Float32Array, Float32Array]> {
   return [buf.getChannelData(0), buf.getChannelData(1)];
 }
 
-async function run(job: Job): Promise<{ stats: Stats; wav?: string; image?: string }> {
+async function run(job: Job): Promise<{ stats: Stats; spoken: typeof spoken; crowd: number; desk: number; wav?: string; image?: string }> {
   const [L, R] = await render(job);
-  return { stats: measure(L, R), wav: job.wav ? wav(L, R) : undefined, image: job.image ? spectrogram(L, R) : undefined };
+  return { stats: measure(L, R), spoken, crowd, desk, wav: job.wav ? wav(L, R) : undefined, image: job.image ? spectrogram(L, R) : undefined };
 }
 
 // ───────────────────────────── a cast of thousands ─────────────────────────────
 
-const fakeFighter = (id: number, char: FighterId, x: number): unknown => ({ id, char, x, y: 0, move: null, damage: 0, stocks: 3 });
+const fakeFighter = (id: number, char: FighterId, x: number): unknown => ({ id, char, x, y: 0, move: null, damage: 0, stocks: 3, state: 'idle', sf: 0, v: {} });
 const world = {
   frame: 0, phase: 'fight', phaseFrame: 0, clock: -1, rules: { stocks: 3, time: 0, training: false }, sudden: false, stage: { respawn: { x: 0, y: 0 } }, entities: [], events: [], timestop: null, cinematic: null,
   fighters: [fakeFighter(0, 'fresnel', -200), fakeFighter(1, 'ballast', 200), fakeFighter(2, 'tourbillon', -100), fakeFighter(3, 'gavel', 100)],
 } as unknown as World;
 const CHARS: FighterId[] = ['fresnel', 'ballast', 'tourbillon', 'gavel'];
 
+/** 'taunt:gavel' and 'enter:gavel' last a while and are heard tick by tick. */
+function spread([t, name]: [number, string]): [number, string][] {
+  const [kind, a] = name.split(':');
+  return kind === 'taunt' || kind === 'enter' ? Array.from({ length: 60 }, (_, i) => [t + i / 60, `${kind}:${a}:${i}`]) : [[t, name]];
+}
 /** 'hit:blunt:12', 'special:gavel/nspecial', 'cue:rewind', 'ui:confirm', 'jump:air', ... */
 function fire(sfx: Sfx, name: string): void {
   const [kind, a = '', b = ''] = name.split(':');
@@ -245,13 +282,20 @@ function fire(sfx: Sfx, name: string): void {
     case 'land': return ev({ t: 'land', f, hard: a === 'hard', x, y });
     case 'shieldhit': return ev({ t: 'shieldhit', x, y, by: 0, to: 1, dmg: Number(a || 8) });
     case 'launch': return ev({ t: 'launch', f, launch: Number(a), angle: 45 });
-    case 'ko': return ev({ t: 'ko', f, by: 1, x: 900, y, side: 'right', last: a === 'last' });
+    case 'ko': return ev({ t: 'ko', f: Math.max(0, CHARS.indexOf(b as FighterId)), by: 1, x: 900, y, side: 'right', last: a === 'last' });
+    case 'heavy': return ev({ t: 'swing', f: CHARS.indexOf(a as FighterId), slot: 'fheavy', from: a, weight: 2 });
+    case 'say': return sfx.say(9, a as VoiceId, { g: Number(b), rank: 1 });
+    case 'win': return sfx.state({ ...world, phase: 'end', winner: CHARS.indexOf(a as FighterId), fighters: world.fighters.map((o) => ({ ...o, state: o.char === a ? 'win' : 'lose' })) } as World);
+    case 'taunt': return sfx.state({ ...world, fighters: world.fighters.map((o) => ({ ...o, state: o.char === a ? 'taunt' : 'idle', sf: Number(b) })) } as World);
+    case 'enter': return sfx.state({ ...world, phase: 'intro', phaseFrame: 6 + Number(b), fighters: [{ ...world.fighters[CHARS.indexOf(a as FighterId)], id: 0 }] } as World);
+    case 'timeup': return ev({ t: 'timeup' });
+    case 'sudden': return sfx.event({ t: 'sudden', ids: [0, 1] }, { ...world, sudden: true, phase: 'intro', phaseFrame: 30 } as World);
     case 'count': return ev({ t: 'count', n: Number(a) });
     case 'last': return ev({ t: 'last', n: Number(a) });
     case 'end': return ev({ t: 'end', winner: 0, reason: a });
     case 'buy': return ev({ t: 'buy', by: 3, from: 0, slot: 'nspecial', price: 20, x, y });
     case 'returned': return ev({ t: 'returned', f, slot: 'nspecial' });
-    case 'ui': return sfx.ui(a as MenuSound);
+    case 'ui': return sfx.ui(a as MenuSound, (b || undefined) as FighterId | undefined);
     case 'charge': {
       const w = { ...world, fighters: [{ ...world.fighters[0], move: { slot: 'fheavy', from: 'fresnel', charging: a !== 'off' } }] } as unknown as World;
       return sfx.state(w);
@@ -273,8 +317,11 @@ export const EFFECTS: string[] = [
     'toss:0', 'toss:1', 'toss:2', 'gavel:1', 'gavel:2', 'gavel:3', 'gavel:4', 'refuse', 'wallhit:8', 'wallhit:25', 'clash', 'soldout', 'cooldown'].map((c) => `cue:${c}`),
   ...['pane', 'shard', 'step', 'landfall', 'gear', 'echo', 'podium', 'shock'].map((c) => `spawn:${c}`),
   'expire:pane', 'expire:lot', 'falling:greatgavel', 'falling:greatanchor',
-  'ko:', 'ko:last', 'count:1', 'count:2', 'count:3', 'end:stocks', 'end:time', 'clock:420', 'sudden', 'last:5', 'last:3', 'last:1',
+  'ko:', 'ko:last', 'count:1', 'count:2', 'count:3', 'end:stocks', 'end:time', 'clock:420', 'timeup', 'sudden', 'last:5', 'last:3', 'last:1',
   ...['move', 'confirm', 'back', 'start', 'ready', 'error', 'refuse', 'slam', 'sweep', 'pause'].map((u) => `ui:${u}`),
+  ...CHARS.flatMap((c) => [`say:${c}/hurt:0.35`, `say:${c}/hurt2:0.35`, `say:${c}/effort:0.28`, `say:${c}/effort2:0.28`, `say:${c}/cry:0.5`, `say:${c}/win:0.46`]),
+  'say:bid/once:0.5', 'say:bid/twice:0.5', 'say:bid/fight:0.62', 'say:bid/sold:0.55', 'say:bid/final:0.58', 'say:gavel/call:0.4',
+  ...CHARS.flatMap((c) => [`ui:slam:${c}`, `heavy:${c}`, `ko::${c}`, `win:${c}`, `enter:${c}`, `taunt:${c}`]),
 ];
 
 /** The real thing on a real AudioContext, with a stream of made-up events. Returns errors it ran into. */

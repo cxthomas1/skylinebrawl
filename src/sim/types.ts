@@ -424,7 +424,7 @@ export type SimEvent =
   | { t: 'returned'; f: number; slot: SpecialSlot }
   | { t: 'ko'; f: number; by: number; x: number; y: number; side: 'left' | 'right' | 'top' | 'bottom'; last: boolean }
   | { t: 'respawn'; f: number; x: number; y: number }
-  /** Auction countdown: n = 1 going once, 2 going twice, 3 BRAWL! */
+  /** Auction countdown: n = 1 going once, 2 going twice, 3 FIGHT! */
   | { t: 'count'; n: 1 | 2 | 3 }
   /** The clock ran out level: TIME!, and phase 'time' begins. `sudden` follows a second later. */
   | { t: 'timeup' }

@@ -494,16 +494,20 @@ export class Animator {
 
   private strikePose(g: Pose, w: Pose, s: Pose, c: Clip, fr: number, tm: Timing, f: Fighter, m: ActiveMove, limb: string, cross: boolean): void {
     const { fa, la } = tm;
-    const k = clamp(fr - (fa - 1), 0, 1);
+    // A dash attack hits with the body first: the weapon stays tucked until its own hitbox is live.
+    let out = fa;
+    if (m.slot === 'dash' && limb === 'prop') for (const q of [...m.hits].reverse()) if (Math.abs(q.x) > 50) out = q.from;
+    const k = out > fa && fr < out - 1 ? 0.3 * clamp(fr - (fa - 1), 0, 1) : out > fa ? 0.3 + 0.7 * clamp(fr - (out - 1), 0, 1) : clamp(fr - (fa - 1), 0, 1);
     lerpPose(g, w, s, k);
+    if (k < 1 && out > fa) { g[K.lean] = Math.max(g[K.lean], 24); g[K.hx] = s[K.hx]; g[K.hy] = s[K.hy]; for (let i = K.fFx; i <= K.fBy; i++) g[i] = s[i]; }
     const push = clamp((fr - fa) / Math.max(2, la - fa + 1), 0, 1); // keep driving through the active frames
     g[K.lean] += 2.5 * push; g[K.hx] += 0.015 * push;
     const has = limb !== 'none' && this.liveHit(m.hits, Math.max(fr, fa), limb);
     if (has) {
-      this.reach.limb = limb as Reach['limb']; this.reach.w = k * this.near(limb); this.reach.keepHand = m.def.anim.clip === 'whirl';
+      this.reach.limb = limb as Reach['limb']; this.reach.w = (k < 1 && out > fa ? 0 : k) * this.near(limb); this.reach.keepHand = m.def.anim.clip === 'whirl';
       if (cross) this.turnToHit(g, m.hits);
     }
-    if (!this.struck && fr >= fa - 0.35) { this.struck = true; this.seedTrail(w, s, c, limb, f, has); }
+    if (!this.struck && fr >= out - 0.35) { this.struck = true; this.seedTrail(w, s, c, limb, f, has); }
   }
 
   /** Sweep the limb from windup to strike and lay the arc down as an instant smear. */
@@ -519,13 +523,25 @@ export class Animator {
       solve(p, this.art.pr, j, r);
       const e = endOf(j, limb); this.trail.push({ x: e[0] * this.scaleX, y: e[1] * this.scaleY, age: (1 - k) * 3.2 });
     }
+    this.flung = this.clip.startsWith('throw') && limb[0] === 'h' && f.move?.def.hits.length === 1;
+    if (this.flung) { // the arc of whoever is thrown: round the chest, out past the hand, ending where the hand lets go
+      const T = this.trail, e = T[T.length - 1], cx = this.j.ch[0] * this.scaleX, cy = this.j.ch[1], a1 = Math.atan2(e.y - cy, e.x - cx), way = this.clip;
+      const span = way === 'throwback' ? -2.9 : way === 'throwup' ? -2.3 : way === 'throwdown' ? 2.5 : 2.7, R = Math.max(74, Math.hypot(e.x - cx, e.y - cy) + 16);
+      const end = way === 'throwback' && a1 < 0 ? a1 + Math.PI * 2 : a1; // over the top, never through the floor
+      T.length = 0;
+      for (let i = 0; i <= 14; i++) { const k = i / 14, a = end - span * (1 - k); T.push({ x: cx + Math.cos(a) * R * (0.9 + 0.1 * k), y: cy + Math.sin(a) * R * (0.9 + 0.1 * k), age: (1 - k) * 2.6 }); }
+      this.trailW = 17;
+    }
   }
+
+  /** The smear is a throw's: a crescent, sharp at both ends. */
+  flung = false;
 
   private smear(f: Fighter, h: number): void {
     const T = this.trail;
     if (!T.length) return;
     for (const q of T) q.age += h;
-    if (this.reach.w > 0.9 && f.state === 'attack' && this.trailW > 0) {
+    if (this.reach.w > 0.9 && f.state === 'attack' && this.trailW > 0 && !this.flung) {
       const q0 = endOf(this.j, this.limb), e = [q0[0] * this.scaleX, q0[1] * this.scaleY], l = T[T.length - 1];
       const dx = e[0] - l.x, dy = e[1] - l.y, dd = Math.hypot(dx, dy);
       if (dd > 2) {

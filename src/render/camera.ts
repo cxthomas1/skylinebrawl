@@ -80,6 +80,12 @@ export function createCamera(): Camera {
       v.fill(0); trauma = 0; punch = 0; kx = ky = 0; over = 0;
       // Open wide on the skyline, then the springs settle onto the fighters.
       c.x = 0; c.y = -330; c.zoom = lerp(zMin, zMax, world.phase === 'intro' && world.phaseFrame < 5 ? 0.05 : 0.5);
+      // FINAL BID cuts straight to its finalists, with a last small step in: on a phone a wide start would put them under the thumbs.
+      if (world.sudden) {
+        const pos = new Float32Array(16); for (const f of world.fighters) { pos[f.id * 2] = f.x; pos[f.id * 2 + 1] = f.y; }
+        for (let i = 0; i < 120; i++) update(world, pos, 1);
+        v.fill(0); c.zoom = Math.max(zMin, c.zoom * 0.94);
+      }
       bounds();
     },
     update, hit, ko,
@@ -157,14 +163,16 @@ export function createCamera(): Camera {
     }
     /** Slides the view so that a person hanging on the left is drawn right of the stick. Returns how far `over` still has to go. */
     function leftThumb(): number {
-      const edge = 200 * c.px, most = 230 * c.px; let need = 0, slack = c.W;
+      const edge = 200 * c.px, most = 230 * c.px, cy = c.H - 200 * c.px; let need = 0, lift = 0, slack = c.W;
       for (const f of world.fighters) {
         if (!inPlay(f)) continue;
         const sx = (pos[f.id * 2] - tx) * z + c.W / 2, sy = (pos[f.id * 2 + 1] - ty) * z + c.H / 2, l = sx - 40 * z;
         slack = Math.min(slack, c.W - 90 * c.px - sx);
-        if (f.cpu === 0 && sy > c.H - 200 * c.px && l < edge) need = Math.max(need, edge - l);
+        if (f.cpu === 0 && sy > cy && l < edge) { need = Math.max(need, edge - l); lift = Math.max(lift, sy - cy); }
       }
-      tx -= Math.min(need, Math.max(0, slack), most) / z;
+      const slid = Math.min(need, Math.max(0, slack), most);
+      tx -= slid / z;
+      if (need > slid + 1) ty += Math.min(lift, 70 * c.px, need - slid) / z; // no room to the side: lift them clear instead
       return (need > 0 ? clamp(b.left + 45 + c.W / 2 / z - tx, 0, most / z) : 0) - over;
     }
     let tp = 10, tz = z < c.zoom ? 10 : 30;
@@ -181,7 +189,7 @@ export function createCamera(): Camera {
       // Hold on the blast (or on TIME!), then go in on whoever won.
       const w = world.winner >= 0 ? world.fighters[world.winner] : null;
       const q = clamp((world.phaseFrame - (world.clock === 0 ? 62 : 18)) / 24, 0, 1);
-      if (w && q > 0) { tx = lerp(tx, pos[w.id * 2], q); ty = lerp(ty, pos[w.id * 2 + 1] - 105, q); z = lerp(z, zMax * 1.32, q); tp = 16; tz = 22; }
+      if (w && q > 0) { tx = lerp(tx, pos[w.id * 2], q); ty = lerp(ty, pos[w.id * 2 + 1] - (c.compact ? 150 : 105), q); z = lerp(z, zMax * 1.32, q); tp = 16; tz = 22; }
     }
     if (punch > 0) {
       punch -= cdt / 26;

@@ -1,11 +1,12 @@
 /**
- * The three pieces of Skyline Brawl, as data. All original.
+ * The pieces of Skyline Brawl, as data. All original.
  *
  * They share one idea, the "skyline motif": 1 - 5 - 4 - b7, a zig-zag of rooftops in a 3+3+2 rhythm.
  *   battle   C minor, 156 bpm: the motif as a brass-rock hook.
  *   sudden   the battle track with the tune taken away: bass, drums, a clock, and the motif on one bell. 174 bpm.
  *   menu     C minor, 104 bpm, swung: the same notes stretched out for a muted horn at 2 a.m.
  *   results  Eb major (the relative major): the motif as a fanfare, then a lazy victory lap.
+ *   outbid   C minor, 98 bpm: the motif falling instead of rising, one knock, then a walk home. For whoever lost to a CPU.
  *
  * Notation: see score.ts. Voicings are written so that each chord moves to the next by step, and comping parts drop a
  * voice when it would sit a semitone (or minor ninth) from a held melody note: see `makeRoom` in score.ts.
@@ -119,7 +120,7 @@ const battle: Song = {
     none: {},
   },
   sections: {
-    // The countdown plays over this: a bar of riff, BRAWL! on the crash in bar two, then two bars of warning brass.
+    // The countdown plays over this: a bar of riff, FIGHT! on the crash in bar two, then two bars of warning brass.
     intro: {
       bars: 4,
       chords: 'Cm9/16 Cm9/16 Ab13#11/16 G7alt/16',
@@ -260,7 +261,7 @@ const battle: Song = {
 
 // ───────────────────────────── sudden death ─────────────────────────────
 
-/** Sixteen bars, 22 seconds: the length of a FINAL BID. Starts on "BRAWL!", so there is no intro. */
+/** Sixteen bars, 22 seconds: the length of a FINAL BID. Starts on "FIGHT!", so there is no intro. */
 export const SUDDEN: Song = {
   id: 'sudden',
   bpm: 174,
@@ -492,4 +493,64 @@ const results: Song = {
   loop: ['L1', 'L2'],
 };
 
-export const SONGS: Record<MusicId, Song> = { menu, battle, results, outbid: results };
+/** The results of a match a person lost, or nobody won. The motif upside down, then the lap in a minor mood with the horn muted. */
+const outbid: Song = {
+  id: 'outbid',
+  bpm: 98,
+  swing: { unit: 2, ratio: 0.62 },
+  chords: CHORDS,
+  tracks: {
+    kit:   { inst: 'drums', gain: 1.4, verb: 0.14 },
+    bass:  { inst: 'walkbass', gain: 0.4, gate: 0.94 },
+    ep:    { inst: 'ep',    gain: 0.70, pan: -0.32, verb: 0.22, hp: 110 },
+    organ: { inst: 'organ', gain: 0.17, pan: 0.45, verb: 0.3 },
+    mute:  { inst: 'mute',  gain: 0.5, pan: 0.06, verb: 0.32, echo: 0.12, gate: 0.95 },
+    vibes: { inst: 'vibes', gain: 0.36, pan: 0.3, verb: 0.4, echo: 0.2 },
+    horn:  { inst: 'horn',  gain: 0.26, pan: -0.45, verb: 0.38 },
+  },
+  patterns: {
+    //        1...2...3...4...
+    fall1: { crash: 'o...............', kick: 'x..x..x.x.......' },
+    // The hammer comes down on somebody else's bid.
+    fall2: { kick: 'x..x....o.......', knock: '............X...' },
+    walk1: menu.patterns.walk1,
+    walk2: menu.patterns.walk2,
+    walkf: menu.patterns.walkf,
+  },
+  sections: {
+    fall: {
+      bars: 2,
+      chords: 'Cm9/8 Fm9/8 G7alt/8 Cm69/8',
+      lines: {
+        mute: `c6!/3 f5/3 g5/2 d5!/4 eb5/2 c5/2 | b4!/3 g4/3 b4~/2 c5/3 r/5`,
+        horn: `eb4+g4/8 c4+eb4/8 | b3+eb4/8 g3+eb4/3 r/5`,
+        ep: `x!/3 r/5 x/6 r/2 | x!/3 r/5 x/3 r/5`,
+        bass: `c3!/3 g2/3 eb2/2 f2!/4 c2/4 | g2!/3 f2/3 b1/2 c2!/3 r/5`,
+      },
+      drums: { kit: ['fall1', 'fall2'] },
+    },
+    M1: {
+      bars: 8,
+      chords: 'Cm9/16 Abmaj9/16 Fm9/16 G7alt/16 Cm9/16 Bbm9/8 C7b9/8 Fm9^/16 Dm7b5/8 G7alt/8',
+      lines: {
+        mute: `g5^/6 c5/6 d5/4 | g4/10 ab4/2 bb4/4 | c5/6 ab4/2 g4/4 f4/4 | b4/8 r/8 |
+               g5^/6 c5/6 d5/4 | f5/6 db5/2 bb4/4 e5/4 | ab5!/6 g5/2 eb5/4 c5/4 | d5/6 c5/2 b4/4 r/4`,
+        vibes: `r/16 | r/8 eb5/2 g5/2 c5/4 | r/16 | r/8 eb5/2 db5/2 b4/4 | r/16 | r/16 | r/16 | r/12 g4/2 f4/2`,
+        ep: `x/6 x./10 | r/6 x/6 r/4 | x/6 x./10 | r/6 x/6 r/4 | x/6 x./10 | x/6 r/2 x/6 r/2 | x/6 x./10 | x/6 n/6 r/4`,
+        organ: `x/16 | x/16 | x/16 | x/16 | x/16 | x/8 x/8 | x/16 | x/8 x/8`,
+        bass: `c2/4 eb2/4 g2/4 bb2/4 | ab2/4 g2/4 eb2/4 c2/4 | f2/4 ab2/4 c3/4 ab2/4 | g2/4 f2/4 eb2/4 b1/4 |
+               c2/4 g2/4 eb2/4 c2/4 | bb1/4 f2/4 c2/4 e2/4 | f2/4 c3/4 ab2/4 f2/4 | d2/4 ab2/4 g2/4 b1/4`,
+      },
+      drums: { kit: ['walk1', 'walk2', 'walk1', 'walk2', 'walk1', 'walk2', 'walk1', 'walkf'] },
+    },
+    L2: {
+      ...results.sections.L2,
+      lines: { mute: results.sections.L2.lines.lead, vibes: results.sections.L2.lines.bell, horn: results.sections.L2.lines.horn, ep: results.sections.L2.lines.ep, organ: results.sections.L2.lines.organ, bass: results.sections.L2.lines.bass },
+      drums: { kit: ['walk1', 'walk2', 'walk1', 'walk2', 'walk1', 'walk2', 'walk1', 'walkf'] },
+    },
+  },
+  intro: ['fall'],
+  loop: ['M1', 'L2'],
+};
+
+export const SONGS: Record<MusicId, Song> = { menu, battle, results, outbid };

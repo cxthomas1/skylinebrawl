@@ -48,7 +48,9 @@ export class Eyes {
         return snapshot(o, i * 1e6 + l.n);
       });
       this.ring.push({ snaps, ents: w.entities.filter((e) => !e.dead).map(seen) });
-      if (this.ring.length > this.delay + 1) this.ring.shift();
+      // A delay of 16.4 is 16 ticks most of the time and 17 now and then, so skill has no steps in it.
+      const late = Math.floor(this.delay) + ((Math.floor(w.frame / 30) * 0.618) % 1 < this.delay % 1 ? 1 : 0);
+      while (this.ring.length > late + 1) this.ring.shift();
     }
     if (!this.ring.length) return false;
     this.snap = this.ring[0].snaps[this.target]; this.ents = this.ring[0].ents;

@@ -9,9 +9,13 @@ and clarity**. We do not take characters, names, logos, icons, artwork, music, s
 | Menu of big tiles, each its own shape, colour and icon, sized by importance | Their tile arrangement, their logo, their icons | Tiles cut like **Port Meridian rooftops** and auction lots |
 | A token that marks each player's pick | The white-glove hand, round chips | A **bidding paddle** with P1 to P4 on it. Picking = the paddle slams down |
 | A banner across the screen when everyone has picked | "Ready to fight" wording and artwork | **"BIDDING OPEN"** ribbon |
-| Percent damage, stock icons, shield bubble, ledge rules, smash-style charge attacks | Names: Smash, Final Smash, Smash Ball, Omega, Amiibo | Heavies, Ultimates, Lots |
-| Countdown, end call, sudden death, results by rank | Announcer lines, victory fanfares | "Going once, going twice, BRAWL!", **SOLD!**, **FINAL BID** (sudden death) |
+| Percent damage, stock icons, shield bubble, ledge rules, smash-style charge attacks | Names: Smash, Final Smash, Smash Ball, Omega, Amiibo, Brawl (see *Words* below) | Heavies, Ultimates, Lots |
+| Countdown, end call, sudden death, results by rank | Announcer lines, victory fanfares | "Going once, going twice, **FIGHT!**", **TIME!**, **SOLD!**, **FINAL BID** (sudden death) |
 | Dark outline around fighters with a thickness option | Character designs | Ink-and-gel cel shading, 2D |
+
+**Words.** "Brawl" is the title of an earlier game in the reference series, so it is on the never-take list: the start call is **FIGHT!** and the
+menu tile is **VERSUS**. (`brawl` survives only as an internal mode id and css class.) The game's own title, *Skyline Brawl*, keeps the word
+for now: changing it is the owner's decision, not ours.
 
 ## UI principles (apply to every screen)
 1. **Size is importance.** The thing most people want is by far the largest and is already selected.
@@ -24,7 +28,7 @@ and clarity**. We do not take characters, names, logos, icons, artwork, music, s
 8. **Same thing by touch.** Every tile is its own button; no separate mobile menu.
 
 ## Colour code
-BRAWL ember red `#e8412f` · QUICK FIGHT lamp gold `#ffc233` · TRAINING harbour blue `#2f6fd6` · HOW TO PLAY mint `#35c08a` ·
+VERSUS ember red `#e8412f` · QUICK FIGHT lamp gold `#ffc233` · TRAINING harbour blue `#2f6fd6` · HOW TO PLAY mint `#35c08a` ·
 OPTIONS slate `#6b6780`. Players: P1 red `#ff4d4d`, P2 blue `#3d8bff`, P3 yellow `#ffc21f`, P4 green `#35c25a`, CPU grey `#8d8a9c`.
 Menus sit on **warm white paper** `#fff8ea` with a huge, very faint skyline and slow diagonal stripes, so the tiles are the picture.
 
@@ -32,7 +36,7 @@ Menus sit on **warm white paper** `#fff8ea` with a huge, very faint skyline and 
 **Title**: logo, one live match behind, "Press anything" / "Tap to start".
 
 **Main menu** (tiles interlock with thin gaps, thick ink borders, white inner flash on focus):
-- **BRAWL**, about 45% of the width and 75% of the height: a stepped art-deco tower block leaning right; icon = crossed paddle and anchor.
+- **VERSUS**, about 45% of the width and 75% of the height: a stepped art-deco tower block leaning right; icon = crossed paddle and anchor.
 - **QUICK FIGHT**, a round lamp: one press starts a match against a random CPU at your last level with your last fighter.
 - **TRAINING**, a wide slab with one swept end; icon = sandbag on a hook.
 - **HOW TO PLAY**, a tall ticket with a notched edge; icon = open book.
@@ -49,6 +53,22 @@ sweeps across: confirm again to start. Pressing colour changes palette live. Mov
 portrait, name and stock icons (each fighter's own head). Two to four cards, evenly spaced: bottom on desktop, top on phones.
 Timer top right on desktop, top centre on phones.
 
+**The count and the calls**: words never cover a fighter while anyone can move. On a desktop they ride a band across the upper fifth; on a phone they
+are loose letters under the cards, without a band, and with three or four cards the clock steps aside for them.
+
+**Entrances** (render only, `ENTER` in `render/api.ts`): during the two seconds of count each fighter arrives in character, 12 ticks apart, and is posing
+well before FIGHT!. Fresnel steps out of a lamp flash and walks on. Ballast rides his own chain down. Tourbillon slides in backwards with two
+after-images. Gavel rises on his podium and raps for order. FINAL BID and training skip them.
+
+**The ending**: the last blow plays in slow motion and SOLD! slams over the middle, then shrinks to a strip while the camera goes in on the winner, who poses
+alone and unobstructed for about 1.8 s before the results. Touch controls leave at the last blow. A level match says TIME!, holds
+for a second, and a crimson panel wipes to FINAL BID (a plain cut with reduced flash).
+
+**Voices**: every fighter has their own synthesised, wordless voice for effort, pain, KO, pick and taunt. No spoken words, no imitated announcer.
+
+**Taunts**: one per fighter, a short pose in character that can be cancelled early and pays a sliver of meter. The camera leans in slightly. It is
+a joke between players, never something you need.
+
 **Pause**: the fight stays visible; free camera pan and zoom; Resume is the big tile.
 
 **Results**: the winner strikes a pose in a full-height panel with a huge name; everyone else gets a rank column (2nd, 3rd, 4th). One page of
@@ -57,7 +77,7 @@ numbers, one more press for details. **Rematch** is preselected.
 **Options**: includes outline thickness (Thick / Thin / Off).
 
 ## Checked facts about the reference (sources in docs/RESEARCH.md)
-- CPU levels run **1 to 9**, usual default 3; the level sits where a person's name would be and shifts from cool to hot colours. We do the same.
+- CPU levels run **1 to 9**, usual default 3; the level sits where a person's name would be and shifts from cool to hot colours. We do the same, but a newcomer starts at 1 and the results screen offers the next level.
 - Time matches default to 2:00. Stock defaults to 3.
 - The opening count and the last five seconds are huge numerals at **top centre**, each bigger than the last at the end.
 - Damage colour is darkest at about 200% (ours: 150% crimson, 200% near-black crimson).

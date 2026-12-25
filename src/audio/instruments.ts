@@ -334,7 +334,7 @@ const clav: Instrument = (rig, out, n) => {
 const KIT: Record<DrumId, [number, number]> = {
   kick: [0.66, 0], snare: [0.86, 0], hat: [0.32, 0.35], open: [0.3, 0.35], pedal: [0.3, 0.35], ride: [0.36, -0.42], crash: [0.42, -0.5], rim: [0.42, 0.1],
   snap: [0.6, -0.25], shaker: [0.26, 0.55], tamb: [0.24, -0.5], tomH: [0.62, 0.3], tomM: [0.66, -0.1], tomL: [0.72, -0.4],
-  congaH: [0.5, 0.25], congaL: [0.55, -0.05], clap: [0.42, 0.15], brush: [0.4, 0],
+  congaH: [0.5, 0.25], congaL: [0.55, -0.05], clap: [0.42, 0.15], brush: [0.4, 0], knock: [0.6, 0],
 };
 /** One panner per place on the riser, shared by every hit there. */
 const seats = new WeakMap<AudioNode, Map<number, AudioNode>>();

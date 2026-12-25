@@ -3,8 +3,11 @@
  * as something is true (a held charge, rising water, stopped time). Pitched effects sit in C minor with the music.
  */
 import type { UiSound } from '../app-types';
+import { ENTER, entering } from '../render/api';
+import { goodbye } from '../render/fx';
 import type { Entity, EntityKind, Fighter, FighterId, HitFx, SimEvent, World } from '../sim/types';
-import type { BankId } from './bank';
+import { COUNT_AT } from '../sim/world';
+import type { BankId, Call, Cry, VoiceId } from './bank';
 import type { Rig } from './rig';
 import { hz, pitch } from './score';
 import { VoicePool, type Voice } from './voice';
@@ -23,6 +26,16 @@ const HEFT: Record<FighterId, number> = { fresnel: 1, ballast: 0.74, tourbillon:
 /** Everything ui() answers to. The last three are newer than the shared UiSound type. */
 export type MenuSound = UiSound | 'refuse' | 'slam' | 'sweep';
 
+/** Launch speed from which a hit is worth a yelp, and how long (seconds) before the same fighter yelps or strains again. */
+const YELP = 18, YELP_GAP = 40 / 60, STRAIN_GAP = 0.9;
+/** Seconds between any two yelps or grunts in the whole match, so four fighters do not turn into a playground. */
+const ROOM_GAP = 0.5;
+/** Who may talk over whom. */
+const RANK = { effort: 1, hurt: 2, taunt: 3, win: 4, cry: 5, bid: 6 };
+/** The auctioneer's seat among the mouths, and the fighter-select screen's. Fighters sit at their own ids. */
+const AUCTIONEER = -1, PICKED = -2;
+interface Say { g: number; rank: number; at?: number; pan?: number; rate?: number; /** Send it into the distance. */ far?: boolean }
+
 export interface HitOpts { launch: number; fx: HitFx; big?: boolean; pan?: number; dmg?: number }
 
 export class Sfx {
@@ -33,10 +46,95 @@ export class Sfx {
   /** What Gavel threw last: 0 vase, 1 painting, 2 safe. */
   private lot = 0;
   private lastClock = -1;
+  /** Who is talking right now. One mouth each. */
+  private readonly mouths = new Map<number, { v: Voice; rank: number }>();
+  /** Times each fighter has made a small noise: they alternate between two takes. */
+  private readonly takes = new Map<number, number>();
+  private cheered = false;
 
   /** `clock` gives the time new sounds start at: the context's own clock in the game, a cursor in the offline renderer. */
   constructor(private readonly rig: Rig, private readonly clock: () => number = () => rig.ctx.currentTime + 0.002) {
     this.pool = new VoicePool(rig, rig.lite ? 11 : 20);
+  }
+
+  // ───────────────────────────── voices ─────────────────────────────
+
+  /**
+   * One line from one mouth. A new line replaces that mouth's old one unless the old one matters more. Two fighters may
+   * talk at once (one on phones) plus the auctioneer; a third has to be more important than one of them.
+   */
+  say(mouth: number, line: VoiceId, o: Say): void {
+    const t = this.clock();
+    for (const [k, m] of this.mouths) if (m.v.end <= t) this.mouths.delete(k);
+    const mine = this.mouths.get(mouth);
+    if (mine && mine.rank > o.rank) return;
+    if (mine) this.hush(mouth);
+    const others = [...this.mouths].filter(([k]) => k !== AUCTIONEER);
+    if (mouth !== AUCTIONEER && others.length >= (this.rig.lite ? 1 : 2)) {
+      const [k, least] = others.reduce((a, b) => (b[1].rank < a[1].rank ? b : a));
+      if (least.rank >= o.rank) return;
+      this.hush(k);
+    }
+    const v = this.pool.open(t, 3 + o.rank, o.pan ?? 0, 1, o.far ? 0.7 : 0.1);
+    if (!v) return;
+    const rate = (o.rate ?? 1) * vary(0.04);
+    v.play(line, { at: o.at, g: o.g, rate, ...(o.far ? { lp: 1900, len: 0.8 / rate } : {}) });
+    this.mouths.set(mouth, { v, rank: o.rank });
+  }
+  private hush(mouth: number): void {
+    this.mouths.get(mouth)?.v.release(this.clock(), 0.05);
+    this.mouths.delete(mouth);
+  }
+  private bid(line: Call, at: number, g: number): void { this.say(AUCTIONEER, `bid/${line}`, { g, at, rank: RANK.bid }); }
+  /** A fighter's line. Two of the same fighter in one match are tuned a little apart. */
+  private voice(w: World, f: Fighter, cry: Cry, o: Say): void {
+    let twins = 0;
+    for (const x of w.fighters) if (x.id < f.id && x.char === f.char) twins++;
+    const n = (this.takes.get(f.id) ?? 0) + 1;
+    this.takes.set(f.id, n);
+    const line: Cry = n % 2 === 0 && (cry === 'hurt' || cry === 'effort') ? `${cry}2` : cry;
+    this.say(f.id, `${f.char}/${line}`, { ...o, rate: (o.rate ?? 1) * [1, 0.92, 1.08, 0.86][Math.min(3, twins)] });
+  }
+
+  // ───────────────────────────── arrivals and taunts ─────────────────────────────
+
+  /** `a`: ticks since this fighter's cue in the opening count. Kept under the auctioneer. */
+  private entrance(char: FighterId, a: number, pan: number): void {
+    const o = (gain = 1.35): Voice | null => this.pool.open(this.clock(), 5, pan, gain, 0.2);
+    if (char === 'fresnel') { // the lamp catches, then she is there
+      if (a === 0) o()?.play('glass', { g: 0.3, rate: N('g5') / N('c6') }).play('glass', { at: 0.09, g: 0.26, rate: N('d6') / N('c6') }).air({ f: 1200, to: 6000, q: 1.4, a: 0.3, d: 0.3, g: 0.12 });
+      else if (a === ENTER.land.fresnel) o()?.play('glass', { g: 0.24, rate: N('g6') / N('c6') }).play('scuff', { g: 0.24 });
+    } else if (char === 'ballast') { // down the chain and through the paving
+      if (a === 0) o()?.play('chain', { g: 0.34, rate: 0.9 }).air({ f: 1500, to: 300, q: 1.2, a: 0.2, d: 0.25, g: 0.3 });
+      else if (a === ENTER.land.ballast) o(0.75)?.play('boom', { g: 0.42, rate: 1.3, len: 0.6 }).play('clang', { g: 0.34, rate: 0.8, len: 0.6 }).play('rubble', { g: 0.4, rate: 0.85 }).tone({ f: 130, to: 46, glide: 0.07, d: 0.3, g: 0.6 });
+    } else if (char === 'tourbillon') { // wound up, then let go
+      if (a === 0) o()?.play('ratchet', { g: 0.5, rate: 0.85 }).play('ratchet', { at: 0.15, g: 0.42, rate: 1.1 });
+      else if (a === ENTER.land.tourbillon) o()?.play('spring', { g: 0.24, rate: 1.5, len: 0.3 }).play('tick', { g: 0.5, rate: 0.8 }).play('scuff', { g: 0.3, rate: 1.2 });
+    } else if (a === 0) o()?.play('creak', { g: 0.2, rate: 1.3, len: 0.25 }).tone({ type: 'triangle', f: 95, to: 190, a: 0.03, d: 0.22, g: 0.2 }); // the podium comes up
+    else if (a === ENTER.rap) o()?.play('knock', { g: 0.6, rate: 1.05 });
+  }
+
+  /** On the exact ticks of the pose, so a taunt that is cut short is also cut short by ear. */
+  private taunt(w: World, f: Fighter, pan: number): void {
+    const t = f.sf, up = (f.v.taunts || 1) % 2 === 0;
+    const o = (gain = 1): Voice | null => this.pool.open(this.clock(), 5, pan, gain, 0.22);
+    switch (f.char) {
+      case 'fresnel': // long-short from the lamp
+        if (t === 20) o(1.4)?.play('glass', { g: 0.3, rate: N('g5') / N('c6') });
+        else if (t === 32) o(1.4)?.play('glass', { g: 0.28, rate: N(up ? 'c6' : 'd6') / N('c6') });
+        break;
+      case 'ballast':
+        if (t === 18 || t === 30) o()?.play('clang', { g: 0.38, rate: (t === 18 ? 1.7 : 1.55) * vary(0.02), len: 0.4, lp: 3800 }).play('body', { g: 0.24, rate: 1.4 });
+        break;
+      case 'tourbillon':
+        if (t === 6 || t === 18 || t === 30) o(1.8)?.play(t === 18 ? 'tock' : 'tick', { g: 0.6, rate: 0.95 }).play('scuff', { g: 0.12, rate: 1.4 });
+        else if (t === 42) o(1.6)?.play('snap', { g: 0.5, rate: 1.25 }).play('steel', { g: 0.14, rate: 1.5, len: 0.16 });
+        break;
+      case 'gavel':
+        if (t === 12) this.say(f.id, 'gavel/call', { g: 0.4, pan, rank: RANK.taunt, rate: up ? 1.06 : 1 });
+        else if (t === 34) o()?.play('knock', { g: 0.55, rate: 1.15 });
+        break;
+    }
   }
 
   // ───────────────────────────── the hit ─────────────────────────────
@@ -438,29 +536,47 @@ export class Sfx {
     }
   }
 
-  count(n: 1 | 2 | 3): void {
+  /** `quiet`: the raps alone, when the auctioneer is still busy announcing something bigger. */
+  count(n: 1 | 2 | 3, quiet = false): void {
     const v = this.pool.open(this.clock(), 10, 0, 1, n === 3 ? 0.35 : 0.24);
     if (!v) return;
     const rap = (at: number, g: number, rate: number): void => { v.play('knock', { at, g, rate }).tone({ at, f: 160 * rate, to: 74 * rate, glide: 0.04, d: 0.17, g: g * 0.6 }); };
     if (n === 1) rap(0, 0.85, 0.82);
     else if (n === 2) { rap(0, 0.85, 0.82); rap(0.17, 0.95, 0.92); }
+    if (n < 3) { if (!quiet) this.bid(n === 1 ? 'once' : 'twice', n === 1 ? 0.07 : 0.22, 0.5); }
     else {
       rap(0, 1, 0.62);
       v.play('boom', { g: 0.7, rate: 1.1, len: 1.1 }).play('crash', { g: 0.4 }).play('crack', { g: 0.6, rate: 0.7 }).play('cheer', { at: 0.05, g: 0.3, len: 1.4 });
+      this.bid('fight', 0.03, 0.62);
       for (const k of ['c3', 'g3', 'c4', 'g4', 'c5']) for (const s of [-7, 7]) v.tone({ type: 'sawtooth', f: N(k), detune: s, a: 0.012, hold: 0.16, d: 0.45, g: 0.085, lp: [4800, 600] });
     }
   }
 
-  /** FINAL BID. A dissonant swell over a pulse, cut off just before "BRAWL!" a second later. The gavel raps of the count fall on top. */
-  sudden(): void {
+  /** The clock ran out level. A hand bell nobody can mistake for a hit, one stroke of the gavel, and then nothing at all. */
+  timeUp(): void {
+    this.silence();
+    const v = this.pool.open(this.clock(), 11, 0, 1.25, 0.35);
+    if (!v) return;
+    v.play('knock', { g: 0.95, rate: 0.55 }).play('crack', { g: 0.4, rate: 0.6 }).tone({ f: 130, to: 48, glide: 0.06, d: 0.35, g: 0.7 });
+    // A bell is the note, its octave, a minor third above that and a bright clatter of upper partials.
+    [0, 0.15, 0.3].forEach((at, i) => {
+      for (const [k, g, d] of [[1, 0.2, 0.75], [2, 0.26, 0.5], [2.4, 0.13, 0.4], [3, 0.12, 0.3], [4.2, 0.1, 0.2], [5.4, 0.07, 0.12]] as const) v.tone({ at, f: N('c5') * k, d: i === 2 ? d * 1.1 : d * 0.5, g: g * 1.5 });
+      v.play('tick', { at, g: 0.35, rate: 0.9 });
+    });
+  }
+
+  /** FINAL BID. A dissonant swell over a pulse, cut off just before "FIGHT!". The gavel raps of the count fall on top. `sec`: from here to the call. */
+  sudden(sec = 1.5): void {
     const v = this.pool.open(this.clock(), 10, 0, 1.1, 0.4);
     if (!v) return;
     v.play('boom', { g: 0.6, rate: 0.9, len: 1 }).play('gasp', { g: 0.4, rate: 0.94 }).play('clang', { g: 0.3, rate: 0.55, len: 1 });
+    this.bid('final', 0.12, 0.58);
     // G, B, F, Ab, Db: the dominant that wants C minor back, with everything sharp left in.
     for (const [k, g] of [['g2', 0.16], ['f3', 0.12], ['b3', 0.12], ['ab4', 0.09], ['db5', 0.08]] as const)
-      v.tone({ type: 'sawtooth', f: N(k), a: 0.02, hold: 0.7, d: 0.22, g, lp: [700, 4200], vib: { rate: 9, cents: 22 } });
-    for (let i = 0; i < 4; i++) v.tone({ at: 0.1 + i * 0.23, f: 78, to: 46, glide: 0.06, d: 0.16, g: 0.5 + i * 0.1 }).play('tick', { at: 0.1 + i * 0.23, g: 0.5, rate: 0.8 + i * 0.12 });
-    v.play('crash', { at: 0.24, reverse: true, g: 0.4, rate: 2.2 });
+      v.tone({ type: 'sawtooth', f: N(k), a: 0.02, hold: sec - 0.3, d: 0.22, g, lp: [700, 4200], vib: { rate: 9, cents: 22 } });
+    const beats = Math.max(2, Math.round((sec - 0.1) / 0.23));
+    for (let i = 0; i < beats; i++) v.tone({ at: 0.1 + i * 0.23, f: 78, to: 46, glide: 0.06, d: 0.16, g: 0.45 + (0.35 * i) / beats }).play('tick', { at: 0.1 + i * 0.23, g: 0.5, rate: 0.8 + (0.4 * i) / beats });
+    v.play('crash', { at: Math.max(0, sec - 0.78), reverse: true, g: 0.4, rate: 2.2 });
   }
 
   /** Five, four, three, two, one. Higher, harder and busier each second. */
@@ -476,7 +592,8 @@ export class Sfx {
     if (n <= 1) v.tone({ type: 'sawtooth', f: N('g3'), to: N('g5'), glide: 0.95, a: 0.7, hold: 0.2, d: 0.08, g: 0.12, lp: [600, 5200] }).tone({ at: 0.004, f: f * 1.005, d: 0.3, g: 0.12 });
   }
 
-  end(reason: 'stocks' | 'time'): void {
+  /** `sold`: somebody won. A draw gets the raps but no buyer. */
+  end(reason: 'stocks' | 'time', sold = true): void {
     const v = this.pool.open(this.clock(), 10, 0, 1, 0.4);
     if (!v) return;
     // After a deciding KO (sudden death ends on 'time' too) the explosion gets the first half second.
@@ -485,6 +602,7 @@ export class Sfx {
     if (!boom) [0, 0.2, 0.4].forEach((at) => v.play('till', { at, g: 0.5, rate: 0.75, hp: 700 }));
     [0, 0.2, 0.46].forEach((d, i) => v.play('knock', { at: s + 0.35 + d, g: 0.65 + i * 0.12, rate: i === 2 ? 0.56 : 0.86 }));
     v.play('cheer', { at: s + 0.7, g: 0.42 });
+    if (sold) this.bid('sold', s + 0.86, 0.55);
   }
 
   // ───────────────────────────── routing ─────────────────────────────
@@ -502,6 +620,8 @@ export class Sfx {
       case 'hit':
         // Two victims on one tick: one sound, not two copies in phase.
         if (once('hit/' + e.by, 0.02)) this.hit({ launch: e.launch, fx: e.fx, big: e.big, pan: at(e.x), dmg: e.dmg });
+        // A real launch gets a yelp just behind the impact, unless this is the tick the fighter leaves for good.
+        if (e.launch >= YELP && !w.events.some((k) => k.t === 'ko' && k.f === e.to) && !this.pool.recent('small', t, ROOM_GAP) && once('yelp/' + e.to, YELP_GAP)) { const f = who(e.to); this.pool.fresh('small', t, 0); if (f) this.voice(w, f, 'hurt', { g: 0.35, at: 0.035, pan: panOf(e.to), rank: RANK.hurt, rate: 1 + 0.06 * hitPower(e.launch) }); }
         break;
       case 'shieldhit': if (once('shieldhit')) this.shieldHit(e.dmg, at(e.x)); break;
       case 'parry': if (once('parry')) this.parry(at(e.x)); break;
@@ -517,7 +637,9 @@ export class Sfx {
       case 'land': if (once('land/' + e.f)) this.land(e.hard, heft(e.f), at(e.x)); break;
       case 'dash': if (once('dash/' + e.f, 0.05)) o(1.5, at(e.x))?.play('scuff', { g: 0.4, rate: 1.2 * heft(e.f) * vary() }).air({ f: 800, to: 2100, a: 0.02, d: 0.09, g: 0.24 }); break;
       case 'fastfall': if (once('fastfall/' + e.f)) o(2, at(e.x))?.air({ f: 3600, to: 900, q: 2.2, a: 0.008, d: 0.11, g: 0.62 }).tone({ f: 980, to: 380, glide: 0.08, d: 0.09, g: 0.15 }); break;
-      case 'swing': if (once(`swing/${e.f}`, 0.05)) this.swing(e.from, e.weight, panOf(e.f)); break;
+      case 'swing': if (once(`swing/${e.f}`, 0.05)) this.swing(e.from, e.weight, panOf(e.f));
+        if (e.slot.endsWith('heavy') && !this.pool.recent('small', t, ROOM_GAP) && once('strain/' + e.f, STRAIN_GAP)) { const f = who(e.f); this.pool.fresh('small', t, 0); if (f) this.voice(w, f, 'effort', { g: 0.28, pan: panOf(e.f), rank: RANK.effort }); }
+        break;
       case 'charge': break; // held sound, see state()
       case 'dodge': if (once('dodge/' + e.f)) o(3, at(e.x))?.air({ f: 1300, to: 4300, q: 1.8, a: 0.035, d: 0.08, g: 0.6 }).air({ at: 0.07, f: 3600, to: 900, q: 1.6, a: 0.02, d: 0.12, g: 0.36 }); break;
       case 'shieldup': if (once('shieldup/' + e.f, 0.08)) this.shieldUp(panOf(e.f)); break;
@@ -533,11 +655,15 @@ export class Sfx {
       case 'cue': this.cue(e.name, at(e.x), e.n); break;
       case 'buy': if (once('buy')) this.buy(e.price, at(e.x)); break;
       case 'returned': if (once('returned/' + e.f)) o(4, panOf(e.f), 0.1)?.tone({ f: N('eb5'), d: 0.12, g: 0.14 }).tone({ at: 0.07, f: N('bb5'), d: 0.22, g: 0.17 }).play('stamp', { g: 0.18, rate: 1.7 }); break;
-      case 'ko': if (once('ko', 0.03)) this.ko(e.last, at(e.x), e.side === 'top'); break;
+      case 'ko': if (once('ko', 0.03)) this.ko(e.last, at(e.x), e.side === 'top');
+        if (once('cry/' + e.f, 0.5)) { const f = who(e.f), far = goodbye(w, e) === 'far'; if (f) this.voice(w, f, 'cry', { g: 0.5, at: 0.05, pan: at(e.x), rank: RANK.cry, rate: far ? 0.9 : 1, far }); }
+        this.pool.fresh('cried', t, 0);
+        break;
       case 'respawn': if (once('respawn/' + e.f)) { const v = o(5, at(e.x), 0.3); ['c5', 'eb5', 'g5', 'c6'].forEach((k, i) => v?.tone({ type: 'triangle', at: i * 0.07, f: N(k), a: 0.02, d: 0.34, g: 0.13 })); v?.air({ f: 700, to: 4200, a: 0.2, d: 0.3, g: 0.12 }); } break;
-      case 'count': if (once('count')) this.count(e.n); break;
-      case 'end': if (once('end')) this.end(e.reason); break;
-      case 'sudden': if (once('sudden', 0.5)) this.sudden(); break;
+      case 'count': if (once('count')) this.count(e.n, w.sudden && e.n < 3); break;
+      case 'end': if (once('end')) this.end(e.reason, e.winner >= 0); break;
+      case 'timeup': if (once('timeup')) this.timeUp(); break;
+      case 'sudden': if (once('sudden', 0.5)) this.sudden((COUNT_AT[2] - w.phaseFrame) / 60); break;
       case 'last': if (once('last/' + e.n, 0.3)) this.lastCall(e.n); break;
     }
   }
@@ -552,8 +678,18 @@ export class Sfx {
   state(w: World): void {
     const t = this.clock();
     const at = (x: number): number => Math.max(-0.65, Math.min(0.65, x / 1250));
+    if (w.phase === 'time') return this.silence(); // frozen on TIME!: a held charge must not drone through it
+    if (w.phase !== 'end') this.cheered = false;
     for (const f of w.fighters) {
       const m = f.move;
+      const cue = entering(w, f.id);
+      if (cue !== null) this.entrance(f.char, cue, at(f.x) * 0.8);
+      if (f.state === 'taunt') this.taunt(w, f, at(f.x));
+      else if (f.state === 'win' && w.phase === 'end' && f.id === w.winner && !this.cheered) {
+        this.cheered = true;
+        // Whoever just fell gets to finish first.
+        this.voice(w, f, 'win', { g: 0.6, at: this.pool.recent('cried', t, 0.8) ? 0.35 : 0.05, pan: at(f.x) * 0.5, rank: RANK.win });
+      }
       // Heavy charge: a rising strain that wobbles faster as it fills.
       this.hold(`charge/${f.id}`, !!m?.charging && m.slot.endsWith('heavy'), () => this.pool.open(t, 4, at(f.x))
         ?.tone({ type: 'sawtooth', f: 88 * HEFT[f.char], to: 215 * HEFT[f.char], glide: 1.1, a: 0.12, hold: 1.4, d: 0.3, g: 0.13, lp: [260, 1900], vib: { rate: 13, cents: 26 } })
@@ -584,9 +720,10 @@ export class Sfx {
   silence(): void {
     for (const v of this.held.values()) v.release(this.clock(), 0.08);
     this.held.clear();
+    for (const k of [...this.mouths.keys()]) this.hush(k);
   }
 
-  ui(s: MenuSound): void {
+  ui(s: MenuSound, char?: FighterId): void {
     const t = this.clock();
     if (!this.pool.fresh('ui/' + s, t, 0.03)) return;
     const v = this.pool.open(t, 7, 0, s === 'move' ? 1.8 : 1.25, s === 'move' ? 0 : 0.12);
@@ -603,6 +740,7 @@ export class Sfx {
         v.play('knock', { g: 0.95, rate: 0.6 }).play('stamp', { g: 0.8, rate: 0.85 }).play('crack', { g: 0.5, rate: 0.85 }).play('boom', { g: 0.3, rate: 1.4, len: 0.45 })
           .tone({ f: 165, to: 52, glide: 0.06, d: 0.26, g: 0.8 }).play('coins', { at: 0.05, g: 0.1 });
         note('c4', 0.012, 0.3, 0.16); note('g4', 0.012, 0.3, 0.14);
+        if (char) this.say(PICKED, `${char}/effort`, { g: 0.42, at: 0.06, rank: RANK.effort });
         break;
       case 'sweep': // the READY ribbon crossing the screen, left to right, landing on the motif's top note
         v.air({ f: 420, to: 5200, q: 1.3, a: 0.24, d: 0.12, g: 0.7 }).air({ at: 0.05, f: 2400, to: 9500, q: 2, a: 0.24, d: 0.1, g: 0.22 });

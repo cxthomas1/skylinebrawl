@@ -202,10 +202,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     }
     if (r.settings.hitboxes) { cam.apply(ctx); hud.debug(ctx, world, cam); }
     if (!world.cinematic && r.settings.hud) {
-      const up = world.phase === 'intro' ? world.fighters.filter((f) => act[f.id] >= ENTER.land[f.char]) : world.fighters; // a tag goes up once there is someone under it
+      // A tag goes up once there is someone under it, and after the bell only the winner keeps theirs.
+      const up = world.phase === 'intro' ? world.fighters.filter((f) => act[f.id] >= ENTER.land[f.char]) : world.phase === 'end' && world.winner >= 0 ? [world.fighters[world.winner]] : world.fighters;
       hud.markers(ctx, up.length < world.fighters.length ? { ...world, fighters: up } : world, views, pos, cam);
     }
-    if (r.settings.hud) hud.draw(ctx, world, views, pos, cam, dt, time);
+    // The clock steps aside for the auctioneer: under three or four cards on a phone it hangs where he speaks, on a desktop SOLD! ends up over it.
+    const hush = say.busy && (cam.compact ? world.fighters.length > 2 : world.phase === 'end' && world.phaseFrame > (world.clock === 0 ? 96 : 34));
+    if (r.settings.hud) hud.draw(ctx, hush ? { ...world, clock: -1 } : world, views, pos, cam, dt, time);
     if (r.settings.flash) curtain(world, alpha);
     if (r.settings.hud) say.draw(ctx, world, cam.W, cam.H, dt, cam.compact);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

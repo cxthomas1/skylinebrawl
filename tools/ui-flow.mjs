@@ -28,7 +28,7 @@ await run({
   async 'keyboard: quick fight in two presses, input during the wipe'(open, ok) {
     const t = await open();
     await t.keys('Enter', 'ArrowRight', 'Enter'); const w = await t.fight();
-    ok('a match at once', w.mode === 'brawl' && w.players.length === 2 && w.players[1].device === 'cpu' && w.players[1].cpu === 3 && w.f[0].char !== w.f[1].char, w);
+    ok('a match at once', w.mode === 'brawl' && w.players.length === 2 && w.players[1].device === 'cpu' && w.players[1].cpu === 1 && w.f[0].char !== w.f[1].char, w);
     ok('arrow keys play it', w.players[0].device === 'kb2'); await t.go(); ok('arrows move him', (await byKey(t, 0, 'ArrowRight')) > 60);
     await t.p.evaluate(() => { window.__skyline.app.open('main'); }); await t.p.keyboard.press('ArrowRight'); await t.p.keyboard.press('ArrowDown'); await t.p.evaluate(() => window.frames2());
     ok('presses count while the screen changes', /t-training/.test(await t.focus()), await t.focus());
@@ -48,7 +48,7 @@ await run({
     const vol = () => t.p.evaluate(() => window.__skyline.audio.volume.master); const v = await vol();
     await t.p.locator(t.LIVE + ' .slider').first().focus(); await t.keys('KeyA'); ok('left lowers the volume', Math.abs((await vol()) - (v - 0.05)) < 0.001, [v, await vol()]);
     await t.keys('Escape'); await t.on('back to pause', 'pause'); ok('still paused behind it', (await t.world()).paused);
-    await t.keys('KeyD', 'Enter'); await t.on('restart', null); w = await t.world(); ok('from the start, same people', w.frame < f && w.phase === 'intro' && !w.paused && devs(w) === 'kb1,cpu', w);
+    await t.p.evaluate(() => { window.old = window.__skyline.game.world; }); await t.keys('KeyD', 'Enter'); await t.on('restart', null); w = await t.world(); ok('from the start, same people', await t.p.evaluate(() => window.old !== window.__skyline.game.world) && w.phase === 'intro' && !w.paused && devs(w) === 'kb1,cpu', w);
     await pause(); await t.keys('KeyW'); ok('up from RESUME wraps to QUIT', /p-quit/.test(await t.focus()), await t.focus()); await t.keys('KeyA', 'Enter'); await t.on('fighters', 'select'); ok('the match is gone', (await t.world()).mode === 'demo');
     await t.keys('Enter'); await t.fight(); await t.keys('Escape'); await t.on('Esc pauses the count too', 'pause'); await t.keys('KeyW', 'Enter'); await t.on('quit', 'main'); ok('the match is gone', (await t.world()).mode === 'demo');
   },
@@ -67,6 +67,17 @@ await run({
     await t.end(-1); ok('nobody left: NO SALE!', /NO SALE!/.test(await t.p.locator(t.LIVE).textContent()));
     await t.keys('KeyD', 'KeyD', 'Enter'); await t.on('main menu', 'main');
     await t.keys('Enter', 'Enter'); await t.fight(); await t.end(0); await t.keys('Escape'); await t.on('Esc on the results: change fighters', 'select');
+  },
+  async 'results: the next level up or down'(open, ok) {
+    const t = await open(), saved = () => t.p.evaluate(() => JSON.parse(localStorage.getItem('skyline-brawl-settings') ?? '{}').cpu);
+    const tryIt = () => t.p.evaluate((L) => document.querySelector(L + ' .a-lv')?.getAttribute('aria-label') ?? null, t.LIVE);
+    await t.keys('Enter', 'ArrowRight', 'Enter'); await t.fight(); await t.end(1); ok('lost at level 1: nothing lower to offer', (await tryIt()) === null, await tryIt()); ok('but a reason', (await t.p.locator('.r-why').count()) === 1);
+    await t.keys('Enter'); await t.on('rematch', null); ok('at the same level', (await t.world()).players[1].cpu === 1); await t.end(0); ok('won without a fall: two up', (await tryIt()) === 'TRY LV.3', await tryIt()); ok('no reason needed', (await t.p.locator('.r-why').count()) === 0);
+    ok('nothing changes by itself', (await saved() ?? 1) === 1, await saved()); const was = await t.world(); await t.keys('KeyD', 'Enter'); await t.on('one press', null); let w = await t.world();
+    ok('the same match at level 3', w.players[1].cpu === 3 && w.f.map((f) => f.char).join() === was.f.map((f) => f.char).join() && w.f.every((f) => f.stocks === 3), w.players); ok('remembered', (await saved()) === 3, await saved());
+    await t.go(); await t.p.evaluate(() => { window.__skyline.game.world.fighters[0].stats.falls = 1; }); await t.end(0); ok('won with a fall: one up', (await tryIt()) === 'TRY LV.4', await tryIt());
+    await t.keys('Enter'); await t.end(1); ok('lost: one down', (await tryIt()) === 'TRY LV.2', await tryIt()); await t.look('flow-results-lost');
+    await t.p.reload(); await t.p.waitForFunction(() => window.__skyline); await t.keys('Enter', 'ArrowRight', 'Enter'); w = await t.fight(); ok('Quick Fight starts at level 3 next time', w.players[1].cpu === 3, w.players);
   },
   async 'keyboard: two people'(open, ok) {
     const t = await open();
@@ -145,7 +156,7 @@ await run({
   },
   async 'mouse alone'(open, ok) {
     const t = await open();
-    await t.p.mouse.click(600, 400); await t.on('title', 'main'); await t.look('flow-main'); await t.click('.t-brawl'); await t.on('BRAWL', 'select');
+    await t.p.mouse.click(600, 400); await t.on('title', 'main'); await t.look('flow-main'); await t.click('.t-brawl'); await t.on('VERSUS', 'select');
     await t.click('.card:nth-child(4)'); await t.click('.k-cpu .body'); await t.click('.card:nth-child(3)'); await t.click('.k-cpu .lv'); await t.click('.cell:nth-child(7)'); await t.look('flow-select'); await t.click('.ribbon');
     let w = await t.fight(); ok('Gavel against a level 7 Tourbillon', w.f.map((f) => f.char).join() === 'gavel,tourbillon' && w.players[1].cpu === 7, w.players); ok('on a keyboard', w.players[0].device === 'kb1');
     await t.go(); await t.keys('Escape'); await t.at('pause'); await t.look('flow-pause');
@@ -154,7 +165,7 @@ await run({
     await t.end(0); await t.look('flow-results'); await t.click('.r-ranks'); ok('more numbers', await t.p.locator('.results.details').count() === 1); await t.click('.a-re'); await t.on('rematch', null);
     await t.end(1); await t.click('.a-ch'); await t.on('change fighters', 'select'); await t.click('.ribbon'); await t.fight(); await t.end(0); await t.click('.a-mm'); await t.on('main menu', 'main');
     await t.click('.t-quick'); w = await t.fight(); ok('quick fight', w.mode === 'brawl' && w.players[1].cpu === 7, w.players); await t.go(); await t.keys('Escape'); await t.at('pause'); await t.click('.p-quit'); await t.on('quit', 'main');
-    await t.click('.t-howto'); await t.on('how to play', 'howto'); for (const id of ['move', 'attack', 'defend', 'special', 'ballast']) { await t.click(`[data-id=${id}]`); await t.look('flow-howto-' + id); } await t.click('.backbtn');
+    await t.click('.t-howto'); await t.on('how to play', 'howto'); for (const id of ['move', 'home', 'attack', 'defend', 'special', 'ballast']) { await t.click(`[data-id=${id}]`); await t.look('flow-howto-' + id); } await t.click('.backbtn');
     await t.click('.t-options'); for (const id of ['sound', 'picture', 'controls']) { await t.click(`[data-id=${id}]`); await t.look('flow-options-' + id); }
     await t.click('button', 'Change keys'); await t.on('change keys', 'keys'); await t.look('flow-keys'); await t.click('.bind', 'Attack'); await t.keys('KeyK');
     ok('rebinding moves the key', await t.p.evaluate(() => { const k = window.__skyline.devices.getKeys('kb1'); return k.ATTACK.join() === 'KeyK' && k.SPECIAL.join() === 'KeyG'; })); await t.keys('KeyG'); await t.on('menus use the new keys', 'options');

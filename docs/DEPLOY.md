@@ -47,7 +47,7 @@ Send people the link. There is nothing to install and no account to make.
 - **Phone**: open the link and turn the phone sideways.
 - **Add it to the home screen** for full screen and offline play. iPhone: Share, then **Add to Home Screen**.
   Android: menu, then **Install app** or **Add to Home screen**.
-- Two players share one computer. There is no online play.
+- Friends play on one screen: up to four, on keyboards and gamepads. A gamepad works on a phone too. There is no online play.
 
 Players get a new version the next time they load the page. Nobody has to clear a cache.
 

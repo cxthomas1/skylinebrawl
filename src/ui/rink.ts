@@ -183,8 +183,8 @@ export class Rink {
     for (const i of clip.percent ?? []) {
       const f = w.fighters[i];
       if (f.state === 'dead') continue;
-      const size = 74, x = Math.max(cam.l + 90, Math.min(cam.r - 90, f.x)), y = Math.max(cam.t + 90, f.y - f.def.stats.height - 34);
-      const big = size * (f.hitstop > 0 ? 1.2 : 1), word = `${Math.floor(f.damage)}%`;
+      const size = 74, word = `${Math.floor(f.damage)}%`, edge = 34 * word.length, x = Math.max(cam.l + edge, Math.min(cam.r - edge, f.x)), y = Math.max(cam.t + 90, f.y - f.def.stats.height - 34);
+      const big = size * (f.hitstop > 0 ? 1.2 : 1);
       // High damage is dark red, which needs a white rim to stand out here.
       text(g, word, x, y, big, '#fff', { align: 'center', stroke: '#fff', strokeW: 32 });
       text(g, word, x, y, big, damageColor(f.damage), { align: 'center', stroke: INK, strokeW: 18 });

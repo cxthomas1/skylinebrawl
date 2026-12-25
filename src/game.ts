@@ -43,10 +43,10 @@ export function createGame(renderer: Renderer, audio: Audio, devices: Devices, s
     const t = w.frame % 70;
     if (training.dummy === 'jump') return { ...NO_INPUT, buttons: t < 12 ? 1 : 0 };
     if (training.dummy === 'shield') return { ...NO_INPUT, buttons: 16 };
-    if (training.dummy === 'cpu') return (cpus[id] ??= createCpu(5, seed + id)).think(w, id);
+    if (training.dummy === 'cpu') return (cpus[id] ??= createCpu(5, seed + id, w.fighters[id].char)).think(w, id);
     // Standing dummy still comes back to the stage.
     const f = w.fighters[id];
-    return !f.grounded || Math.abs(f.x) > 560 ? (cpus[id] ??= createCpu(5, seed + id)).think(w, id) : NO_INPUT;
+    return !f.grounded || Math.abs(f.x) > 560 ? (cpus[id] ??= createCpu(5, seed + id, w.fighters[id].char)).think(w, id) : NO_INPUT;
   }
 
   function tick(): void {
@@ -88,7 +88,7 @@ export function createGame(renderer: Renderer, audio: Audio, devices: Devices, s
     const t = devices.touch;
     if (!t) return;
     const i = config && human() && !paused ? config.players.findIndex((p) => p.device === 'touch') : -1;
-    t.setVisible(i >= 0 && !ended);
+    t.setVisible(i >= 0 && !ended && world?.phase !== 'end'); // the victory shot belongs to the winner
     if (i >= 0 && world) t.sync(world, i);
   }
 

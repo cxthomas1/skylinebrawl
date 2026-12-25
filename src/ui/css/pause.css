@@ -25,22 +25,16 @@
 .pause .p-lab:not(span) { position: absolute; right: 2.4rem; top: 1.8rem; width: 20.5rem; display: flex; flex-direction: column; gap: .75rem; }
 .pause .field { gap: .5rem; } .pause .field .val { min-width: 5.6rem; } .pause .toggle .val { min-width: 2.4rem; }
 
-/* ── the list of controls shown at the start of a match (reminder.ts) ── */
-.ctrls { background: var(--ink); color: var(--paper); border: .2rem solid var(--ink); padding: .7rem 1rem; min-width: 11rem; }
-.ctrls h4 { font: 400 1rem/1.1 var(--shout); color: var(--gold); margin-bottom: .5rem; }
-.ctrls .row { display: flex; align-items: center; gap: .7rem; min-height: 1.9rem; font-size: 1.12rem; }
-.ctrls .row > :first-child { min-width: 4.6rem; justify-content: flex-end; }
-.ctrls .cross { justify-content: end; }
-.ctrls .cross kbd { min-width: 1.45rem; height: 1.45rem; padding: 0; font-size: .9rem; }
-.ctrls kbd { box-shadow: none; height: 1.55rem; min-width: 1.55rem; }
-.reminder { position: absolute; inset: 0; pointer-events: none; animation: scr-in .2s .4s both; transition: opacity .45s; }
-.reminder.out { opacity: 0; }
-.reminder .side { position: absolute; top: 50%; transform: translateY(-62%); }
-.reminder .s1 { left: 1.2rem; }
-.reminder .s2 { right: 1.2rem; }
-.reminder .ctrls { opacity: .92; }
-.reminder .s2 h4 { color: var(--p2); }
-
+/* The damage cards lie along the bottom here, so the helper line hangs at the top, between the menu and the clock. */
+@media (min-height: 521px) {
+  .pause .p-menu { bottom: 9.8rem; }
+  .pause .hints { left: 29.5rem; right: 12rem; top: 1.6rem; bottom: auto; height: 3.1rem; box-shadow: none; clip-path: none; padding: 0 1.2rem; }
+  .pause.training .hints { right: 25rem; height: auto; flex-wrap: wrap; justify-content: center; gap: .3rem 1.4rem; padding: .6rem 1rem; }
+  .pause.training .help { flex: 1 0 100%; text-align: center; }
+  /* By touch the cards are up there and the thumbs' buttons down here. */
+  .touch .pause .p-menu { top: 11rem; bottom: 2rem; }
+  .touch .pause .p-lab:not(span) { top: 11rem; }
+}
 
 @media (max-height: 520px) {
   .pause .p-menu { left: 1rem; top: 7.2rem; bottom: calc(var(--foot) + .9rem); width: 21rem; gap: .65rem; }
@@ -56,8 +50,6 @@
   .pause .p-sm .icon { width: 2.1rem; height: 2.1rem; left: .6rem; margin: 0; top: calc(50% - 1.05rem); }
   .pause .p-sm .label { left: 2.5rem; right: .35rem; bottom: calc(50% - .53rem); }
   .pause .p-lab:not(span) { right: 1rem; top: auto; bottom: calc(var(--foot) + 1rem); width: 20rem; gap: .5rem; }
-  .ctrls .row { min-height: 1.75rem; font-size: 1.05rem; }
-  .ctrls { padding: .5rem .7rem; }
 }
 /* On the narrowest phones the settings need the name tag's place. */
 @media (max-height: 520px) and (max-width: 760px) { .pause.training .p-who { display: none; } .pause.training .p-menu { width: 19.5rem; } .pause .p-lab:not(span) { width: 18.5rem; right: .8rem; } }

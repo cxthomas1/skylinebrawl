@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createCpu, type Level } from '../src/ai/cpu';
 import { FIGHTER_IDS, NO_INPUT, type FighterId, type InputFrame } from '../src/sim/types';
 import { createWorld, step } from '../src/sim/world';
@@ -6,7 +6,7 @@ import { createWorld, step } from '../src/sim/world';
 /** Drop a fighter off stage, let the CPU drive, and see if it gets back. The other fighter stands far away. */
 function recovers(char: FighterId, level: Level, seed: number, at: { x: number; y: number; vx?: number; jumps?: number; kx?: number; stun?: number }): boolean {
   const w = createWorld([{ char }, { char: 'gavel' }], { stocks: 3, time: 0, training: true }, seed);
-  const f = w.fighters[0], cpu = createCpu(level, seed), side = at.x < 0 ? 1 : -1;
+  const f = w.fighters[0], cpu = createCpu(level, seed, char), side = at.x < 0 ? 1 : -1;
   w.fighters[1].x = side * 560;
   for (let t = 0; t < 30; t++) step(w, [NO_INPUT, NO_INPUT]);
   Object.assign(f, { x: at.x, px: at.x, y: at.y, py: at.y, vx: at.vx ?? 0, vy: 0, kx: at.kx ?? 0, grounded: false, state: at.stun ? 'hitstun' : 'air', sf: 0, dur: at.stun ?? 0, jumps: at.jumps ?? 1, history: [], move: null });
@@ -17,6 +17,9 @@ function recovers(char: FighterId, level: Level, seed: number, at: { x: number; 
   }
   return false;
 }
+
+// Long matches hog the thread: let the test runner get a word in.
+afterEach(() => new Promise<void>((r) => { setTimeout(r); }));
 
 describe('recovery', () => {
   const spots = [
@@ -29,12 +32,18 @@ describe('recovery', () => {
       for (const level of [4, 6, 9] as const) for (const s of spots) for (const seed of [1, 2, 3]) if (!recovers(char, level, seed, s)) lost.push(`L${level} #${seed} ${JSON.stringify(s)}`);
       expect(lost).toEqual([]);
     });
+
+    it(`${char} is lost far out without a jump, and only then`, () => {
+      const lost = (jumps: number) => { const out: string[] = []; for (let x = 700; x <= 1450; x += 75) for (let y = -300; y <= 500; y += 100) if ((jumps || (x > 1200 && y >= 300)) && !recovers(char, 9, 1, { x, y, jumps })) out.push(`${x},${y}`); return out; };
+      expect(lost(1)).toEqual([]);
+      expect(lost(0).length).toBeGreaterThan(0);
+    }, 30000);
   }
 });
 
 function play(a: FighterId, la: Level, b: FighterId, lb: Level, seed: number, check?: (i: InputFrame[]) => void): number {
   const w = createWorld([{ char: a }, { char: b }], { stocks: 3, time: 420, training: false }, seed);
-  const c = [createCpu(la, seed), createCpu(lb, seed + 500)];
+  const c = [createCpu(la, seed, a), createCpu(lb, seed + 500, b)];
   for (let t = 0; t < 60 * 440 && w.phase !== 'end'; t++) { const i = c.map((k, n) => k.think(w, n)); check?.(i); step(w, i); }
   expect(w.phase).toBe('end');
   return w.winner;

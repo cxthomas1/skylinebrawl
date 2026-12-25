@@ -184,6 +184,7 @@ function pose(w: World): void {
 /** Whatever the winner was in the middle of is over: they get to the roof and take the applause. */
 function stand(w: World, f: Fighter): void {
   for (const e of w.entities) if (e.owner !== f.id && e.hits.length) expire(w, e);
+  f.invuln = Math.max(f.invuln, 600); // a late swing must not take the picture away
   if (f.grounded && STANDING.has(f.state)) return;
   if (f.grabId >= 0) { const o = w.fighters[f.grabId]; o.grabId = f.grabId = -1; if (o.state === 'hold' || o.state === 'held') setState(o, o.grounded ? 'idle' : 'air'); }
   interrupt(w, f);

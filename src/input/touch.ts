@@ -6,10 +6,11 @@
  *
  * Rules:
  *  - No press is ever lost: a tap shorter than one tick still shows up for exactly one read().
- *  - Only ATTACK and SPECIAL ever wait (up to 70 ms), because a tap and a swipe mean different things there.
+ *  - Only ATTACK and SPECIAL ever wait (70 ms, at most 140), because a tap and a swipe mean different things there.
  *  - A press resolves once: tap or swipe, never both.
  *  - Off the roof, any special swipe with a little lift in it toward home is the climb: a flat one there is a lost life.
  */
+import { cardRow } from '../render/cards';
 import './touch.css';
 import type { TouchControls } from '../app-types';
 import { FIGHTERS } from '../data';
@@ -25,7 +26,7 @@ export interface Box { x: number; y: number; w: number; h: number }
 /** Movement (px) that turns a press into a swipe, and the wait before a still finger counts as a tap. */
 const SWIPE = 18;
 const TAP_MS = 70;
-/** A finger that has started to move gets a little longer to finish its swipe. */
+/** A finger that has started to move gets a little longer to finish its swipe. So does Special off the roof, where a slow swipe read as a tap is a lost life. */
 const DRIFT = 6;
 const DRIFT_MS = 140;
 /** Stick, px at scale 1. Full tilt is reached a little before the rim. */
@@ -281,7 +282,7 @@ export class TouchCore {
   /** One sim tick of input. */
   read(): InputFrame {
     const t = this.now(), out: InputFrame = { x: this.tilt.x, y: this.tilt.y, cx: 0, cy: 0, buttons: 0 };
-    for (const f of this.fingers.values()) if (f.mode === 'wait' && t - f.t0 >= (f.far > DRIFT ? DRIFT_MS : TAP_MS)) this.tap(f, true);
+    for (const f of this.fingers.values()) if (f.mode === 'wait' && t - f.t0 >= (f.far > DRIFT || (this.rescue && f.btn === 'SPECIAL' && this.tilt.y > -0.35) ? DRIFT_MS : TAP_MS)) this.tap(f, true);
     const s = this.stick;
     if (s) { if (Math.hypot(s.peak.x, s.peak.y) > 0.55) s.reads++; s.peakSeen = true; }
     if (this.flick) { out.x = this.flick.v.x; out.y = this.flick.v.y; if (--this.flick.reads <= 0) this.flick = null; }
@@ -317,16 +318,11 @@ export function layoutSpots(right: number, bottom: number, s: number): Spot[] {
   return ORDER.map((id) => { const l = LAYOUT[id]; return { id, x: right - l.right * s, y: bottom - l.bottom * s, r: (l.d * s) / 2, on: id !== 'ULT' }; });
 }
 
-/**
- * Where render/hud.ts draws a player's damage card, in page px. The HUD is canvas, so this repeats its layout: change them together.
- * `compact` is the layout for touch, with the cards along the top.
- */
+/** A player's damage card in page px. `compact` is the layout for touch, with the cards along the top. */
 export function hudCard(i: number, n: number, w: number, h: number, compact: boolean, insetL = 0, insetR = 0): Box {
   const s = compact ? clamp(Math.min(w, h) / 390, 0.9, 1.35) : Math.max(0.72, Math.min(w / 1280, h / 720));
-  const cw = compact ? 162 : 262, ch = compact ? 66 : 112, free = (w - insetL - insetR) / s, row = compact && n > 2, room = free - (row ? 70 : 16);
-  const gap = compact && n <= 2 ? clamp(free * 0.5, cw + 104, 400) : Math.min(room / n, cw + (n <= 2 ? 200 : 46)), fit = Math.min(1, (gap - 4) / cw);
-  const mid = insetL / s + (row ? 6 + room / 2 : free / 2);
-  return { x: (mid + (i - (n - 1) / 2) * gap - (cw * fit) / 2) * s, y: (compact ? 9 : h / s - ch * fit - 9) * s, w: cw * fit * s, h: ch * fit * s };
+  const c = cardRow(n, w / s, h / s, compact, insetL / s, insetR / s);
+  return { x: c.x(i) * s, y: c.y * s, w: c.cw * s, h: c.ch * s };
 }
 
 // ───────────────────────────── icons ─────────────────────────────
@@ -405,7 +401,7 @@ export function createTouch(): TouchPlus {
   const el = {} as Record<TouchBtn, HTMLElement>;
   for (const id of ORDER) {
     const swipes = id === 'ATTACK' || id === 'SPECIAL';
-    el[id] = make(`tc-btn tc-${id.toLowerCase()}`, `<span class="aim"></span><span class="face"><span class="icon">${id === 'SPECIAL' ? '' : svg(ICON[id])}</span>${id === 'SPECIAL' ? '<span class="wipe"></span><b class="uses"></b><i class="pip u"></i><i class="pip s"></i><i class="pip r"></i><i class="pip d"></i><b class="stamp">Sold</b>' : ''}</span><em>${LABEL[id]}${swipes ? '<small>swipe to aim</small>' : ''}</em>${swipes ? '<span class="hint"><i></i></span>' : ''}`);
+    el[id] = make(`tc-btn tc-${id.toLowerCase()}`, `<span class="aim"></span><span class="face"><span class="icon">${id === 'SPECIAL' ? '' : svg(ICON[id])}</span>${id === 'SPECIAL' ? '<span class="wipe"></span><b class="uses"></b><i class="pip u"></i><i class="pip s"></i><i class="pip r"></i><i class="pip d"></i><b class="stamp">Sold</b>' : ''}</span><em>${LABEL[id]}${swipes ? '<small>swipe to aim</small>' : ''}</em>${swipes ? '<span class="sway"><i></i></span>' : ''}`);
     safe.append(el[id]);
   }
   safe.append(pause);
@@ -521,7 +517,10 @@ export function createTouch(): TouchPlus {
     // Off the roof, and which way home is.
     const { x1, x2 } = world.stage.main;
     core.rescue = f.grounded || f.state === 'ledge' ? 0 : f.x < x1 ? 1 : f.x > x2 ? -1 : 0;
-    put('face', f.facing > 0, () => layer.style.setProperty('--face', f.facing > 0 ? '0deg' : '180deg'));
+    // A pulsing Attack points at the nearest opponent.
+    let foe = Infinity;
+    for (const o of world.fighters) if (o.id !== f.id && o.state !== 'dead' && Math.abs(o.x - f.x) < Math.abs(foe)) foe = o.x - f.x;
+    put('face', foe < 0, () => layer.style.setProperty('--face', foe < 0 ? '180deg' : '0deg'));
     // Nobody plays during a title card, so the controls get out of the picture. They still read.
     put('cine', !!world.cinematic, () => layer.classList.toggle('cine', !!world.cinematic));
     const seat = `${fighterId}/${world.fighters.length}/${core.spots[0]?.x}`;

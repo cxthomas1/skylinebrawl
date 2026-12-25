@@ -60,14 +60,14 @@ export function createFighterView(char: FighterId, palette: number): FighterView
     const T = an.trail, W = an.trailW;
     if (T.length < 3 || W <= 0) return;
     const n = T.length, xs = T.map((q) => q.x), ys = T.map((q) => q.y), at: number[] = [0];
-    for (let r = 0; r < 3; r++) for (let i = 1, ax = xs[0], ay = ys[0]; i < n - 1; i++) { const x = (ax + xs[i] * 2 + xs[i + 1]) / 4, y = (ay + ys[i] * 2 + ys[i + 1]) / 4; ax = xs[i]; ay = ys[i]; xs[i] = x; ys[i] = y; }
+    for (let r = 0; r < 8; r++) for (let i = 1, ax = xs[0], ay = ys[0]; i < n - 1; i++) { const x = (ax + xs[i] * 2 + xs[i + 1]) / 4, y = (ay + ys[i] * 2 + ys[i + 1]) / 4; ax = xs[i]; ay = ys[i]; xs[i] = x; ys[i] = y; }
     let len = 0, turn = 0;
     for (let i = 1; i < n; i++) { len += Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]); at.push(len); if (i > 1) turn += (xs[i - 1] - xs[i - 2]) * (ys[i] - ys[i - 1]) - (ys[i - 1] - ys[i - 2]) * (xs[i] - xs[i - 1]); }
     if (len < 14) return;
     const L: Pt[] = [], R: Pt[] = [], C: Pt[] = [], side = turn > 0 ? -1 : 1, fade = Math.max(0, 1 - T[n - 1].age / 6);
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = xs[b] - xs[a], dy = ys[b] - ys[a], l = Math.hypot(dx, dy) || 1;
-      const w = W * fade * Math.pow(at[i] / len, 0.8), nx = (-dy / l) * side, ny = (dx / l) * side, k = i === 0 || i === n - 1 ? 1 : 0;
+      const u = at[i] / len, w = W * fade * Math.pow(u, 0.8) * (an.flung ? 1.15 * (1 - u ** 7) : 1), nx = (-dy / l) * side, ny = (dx / l) * side, k = i === 0 || i === n - 1 ? 1 : 0;
       L.push([xs[i] + nx * w, ys[i] + ny * w, k] as Pt); R.push([xs[i] - nx * w, ys[i] - ny * w, k] as Pt); C.push([xs[i] + nx * w * 0.25, ys[i] + ny * w * 0.25] as Pt);
     }
     const path = curve(L.concat(R.slice().reverse()));

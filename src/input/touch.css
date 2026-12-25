@@ -72,25 +72,26 @@
 .tc.teach .tc-btn.on .face { opacity: 1; }
 .tc-move { padding: 2px 6px 3px; background: var(--ink); margin: calc(54px * var(--s)) 0 0 -22px; }
 .tc.steer .tc-move { visibility: hidden; }
-.tc-btn .hint { display: none; position: absolute; inset: 0; transform: rotate(-90deg); }
-.tc-btn.tip:not(.up) .hint { transform: rotate(var(--face, 0deg)); }
-.tc.teach .tc-btn .hint { display: block; }
-.tc.teach .tc-btn.on .hint { display: none; }
+.tc-btn .sway { display: none; position: absolute; inset: 0; transform: rotate(-90deg); }
+.tc-btn.tip:not(.up) .sway { transform: rotate(var(--face, 0deg)); }
+.tc.teach .tc-btn .sway { display: block; }
+.tc.teach .tc-btn.on .sway { display: none; }
 @media (prefers-reduced-motion: reduce) { .tc-ult.ready, .tc-btn.sold .stamp { animation: none; } }
-.tc-btn .hint i { position: absolute; left: 50%; top: 50%; width: 44px; height: 30px; margin: -15px 0 0 calc(10px * var(--s)); background: var(--ink); clip-path: polygon(0 30%, 55% 30%, 55% 0, 100% 50%, 55% 100%, 55% 70%, 0 70%); animation: tc-swipe 1.5s ease-out infinite; }
-.tc-btn .hint i::after { content: ''; position: absolute; inset: 0; background: var(--cream); clip-path: polygon(4px 41%, 63% 41%, 63% 24%, 90% 50%, 63% 76%, 63% 59%, 4px 59%); }
+.tc-btn .sway i { position: absolute; left: 50%; top: 50%; width: 44px; height: 30px; margin: -15px 0 0 calc(10px * var(--s)); background: var(--ink); clip-path: polygon(0 30%, 55% 30%, 55% 0, 100% 50%, 55% 100%, 55% 70%, 0 70%); animation: tc-swipe 1.5s ease-out infinite; }
+.tc-btn .sway i::after { content: ''; position: absolute; inset: 0; background: var(--cream); clip-path: polygon(4px 41%, 63% 41%, 63% 24%, 90% 50%, 63% 76%, 63% 59%, 4px 59%); }
 @keyframes tc-swipe { 0%, 15% { transform: none; opacity: 0; } 30% { opacity: 1; } 70% { transform: translateX(30px); opacity: 1; } 100% { transform: translateX(34px); opacity: 0; } }
 .tc-btn.aimed { z-index: 1; }
 .tc.teach .tc-btn .icon { transform: translateY(-22%) scale(.9); }
 .tc.teach .tc-btn em { bottom: -10px; }
 
 /* A coach prompt points at one button: it lights up and beats, and the first-match labels step back (coach.ts). */
-.tc.tipping .tc-btn em, .tc.tipping .tc-move, .tc.tipping .tc-btn:not(.tip) .hint { display: none; }
+.tc.tipping .tc-btn em, .tc.tipping .tc-move, .tc.tipping .tc-btn:not(.tip) .sway { display: none; }
 .tc.tipping .tc-btn:not(.tip) .face { opacity: .4; }
 .tc .tc-btn.tip { z-index: 1; }
 .tc .tc-btn.tip .face { opacity: 1; animation: tc-beat .44s ease-out infinite; }
-.tc .tc-btn.tip .hint { display: block; }
-.tc .tc-btn.tip .hint i { animation-duration: .7s; }
+.tc .tc-btn.tip .sway { display: block; }
+.tc .tc-btn.tip .sway i { animation: tc-point .7s ease-out infinite; }
+@keyframes tc-point { 0% { transform: none; } 60%, 100% { transform: translateX(30px); } }
 @keyframes tc-beat { 0% { outline: 5px solid #fff; outline-offset: 0; transform: scale(1.12); } 100% { outline: 5px solid transparent; outline-offset: 16px; transform: none; } }
 
 /* An ultimate's title card has the whole picture. */
@@ -99,5 +100,5 @@
 @media (prefers-reduced-motion: reduce) {
   .tc-btn, .tc-base, .tc-knob, .tc-move { transition: none; }
   .tc .tc-btn.tip .face { animation: none; outline: 5px solid #fff; outline-offset: 2px; }
-  .tc .tc-btn .hint i { animation: none; transform: translateX(14px); }
+  .tc .tc-btn .sway i { animation: none; transform: translateX(14px); }
 }

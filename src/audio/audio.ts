@@ -6,8 +6,7 @@
  * sleep while the page is hidden, and it is woken again after a phone call or Siri ('interrupted').
  */
 import type { Audio, MusicId } from '../app-types';
-import type { FighterId } from '../sim/types';
-import type { SimEvent, World } from '../sim/types';
+import type { FighterId, SimEvent, World } from '../sim/types';
 import { COUNT_AT } from '../sim/world';
 import { BANK_IDS, bankReady, bankSamples, whiteNoise, type BankId } from './bank';
 import { createPlayer, getSong, type Player } from './player';
@@ -17,9 +16,8 @@ import { SONGS, SUDDEN } from './songs';
 
 const LOOKAHEAD = 0.28;
 const PUMP_MS = 60;
-/** Seconds from the first count to "BRAWL!", from the second one (where sudden death starts), and one bar of the battle track. */
+/** Seconds from the first count to "FIGHT!", and one bar of the battle track. */
 const COUNTDOWN = (COUNT_AT[2] - COUNT_AT[0]) / 60;
-const SHORT_COUNTDOWN = (COUNT_AT[2] - COUNT_AT[1] + 1) / 60;
 const BATTLE_BAR = (60 / SONGS.battle.bpm) * 4;
 
 type Ctor = new (o?: AudioContextOptions) => AudioContext;
@@ -80,7 +78,7 @@ export function createAudio(): Audio {
     const jobs: (() => void)[] = [];
     const add = (id: BankId): void => { jobs.push(() => { if (!bankReady(id)) bankSamples(id); }); };
     WARM.forEach(add);
-    jobs.push(() => getSong(SONGS.menu), () => getSong(SONGS.battle), () => getSong(SONGS.results), whiteNoise);
+    jobs.push(() => getSong(SONGS.menu), () => getSong(SONGS.battle), () => getSong(SONGS.results), () => getSong(SONGS.outbid), whiteNoise);
     BANK_IDS.forEach(add);
     const step = (): void => {
       const t0 = performance.now();
@@ -154,7 +152,7 @@ export function createAudio(): Audio {
     startedAt = at;
   }
 
-  /** The battle intro is one bar, then a crash. Slide it so that the crash and "BRAWL!" are the same moment. */
+  /** The battle intro is one bar, then a crash. Slide it so that the crash and "FIGHT!" are the same moment. */
   function alignToCountdown(): void {
     if (!ctx || playing !== 'battle' || !player) return;
     const now = ctx.currentTime;
@@ -166,13 +164,13 @@ export function createAudio(): Audio {
     begin(ideal, 0.01);
   }
 
-  /** FINAL BID: the band stops dead, and comes back on "BRAWL!" with everything but the pulse gone. */
-  function goSudden(): void {
+  /** FINAL BID: the band stops dead, and comes back on "FIGHT!", `sec` from now, with everything but the pulse gone. */
+  function goSudden(sec: number): void {
     if (!ctx || playing !== 'battle') return;
     sudden = true;
     const now = ctx.currentTime;
     player?.stop(now, 0.06);
-    begin(now + SHORT_COUNTDOWN, 0.005);
+    begin(now + sec, 0.005);
   }
 
   /** Pull the music down to `depth` for `hold` seconds. A shallower dip never cancels a deeper one. */
@@ -195,7 +193,7 @@ export function createAudio(): Audio {
     rig.tone.frequency.setTargetAtTime(f, ctx.currentTime, f > 5000 ? 0.12 : 0.05);
   }
 
-  function mixFor(e: SimEvent): void {
+  function mixFor(e: SimEvent, w: World): void {
     switch (e.t) {
       case 'hit': { const p = hitPower(e.launch); if (p > 0.45) dip(1 - 0.5 * p, 0.09 + 0.12 * p, 0.12); break; }
       case 'ko': if (e.last) dip(0.03, 2.3, 0.9); else dip(0.4, 0.35, 0.35); break;
@@ -203,7 +201,8 @@ export function createAudio(): Audio {
       case 'ult': dip(0.3, 1.1, 0.4); break;
       case 'parry': dip(0.55, 0.14, 0.15); break;
       case 'count': if (e.n === 1) alignToCountdown(); break;
-      case 'sudden': goSudden(); break;
+      case 'timeup': dip(0.03, 1.1, 0.3); break;
+      case 'sudden': goSudden((COUNT_AT[2] - w.phaseFrame) / 60); break;
     }
   }
 
@@ -222,7 +221,7 @@ export function createAudio(): Audio {
       // The sim makes a new array every tick, so seeing the same one again means nothing new happened.
       if (world.events !== seen) {
         seen = world.events;
-        for (const e of world.events) { sfx.event(e, world); mixFor(e); }
+        for (const e of world.events) { sfx.event(e, world); mixFor(e, world); }
         sfx.state(world);
         const h = matchHeat(world);
         // Small steps are not worth an automation event sixty times a second.
@@ -246,8 +245,8 @@ export function createAudio(): Audio {
       player?.intensity(Math.max(asked, heat));
     },
 
-    ui(s: MenuSound, _char?: FighterId) {
-      if (ctx?.state === 'running') sfx?.ui(s);
+    ui(s: MenuSound, char?: FighterId) {
+      if (ctx?.state === 'running') sfx?.ui(s, char);
     },
 
     applyVolume() {

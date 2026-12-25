@@ -174,17 +174,21 @@ export function createEntities(): EntityLayer {
     const g = ((s.time * 2.2 + e.id * 37) % 260) - 40;
     ctx.fillStyle = CREAM; ctx.beginPath(); ctx.moveTo(l, -g); ctx.lineTo(r, -g - 26); ctx.lineTo(r, -g - 40); ctx.lineTo(l, -g - 14); ctx.fill();
     ctx.fillRect(l, -H, 5, H);
-    // Cracks: more, and longer, as it weakens.
-    const cracks = hp > 0.99 ? 0 : hp > 0.66 ? 2 : hp > 0.33 ? 4 : 7;
-    if (cracks) {
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.beginPath();
-      for (let i = 0; i < cracks; i++) {
-        let px = l + hash(e.id + i) * w, py = -H * (0.12 + 0.8 * hash(e.id * 3 + i * 5)); ctx.moveTo(px, py);
-        for (let k = 0; k < 4; k++) { px += (hash(e.id + i * 7 + k) - 0.5) * 20; py += (hash(e.id + i * 11 + k * 3) - 0.35) * 26; ctx.lineTo(px, py); }
-      }
-      ctx.stroke();
-    }
     ctx.restore();
+    // Wear: cracks run out from where the beam goes in, over slab and face. Three focused shots break it: 4 cracks, then 9 and a lost corner.
+    const cracks = hp > 0.99 ? 0 : hp > 0.66 ? 4 : hp > 0.4 ? 6 : 9;
+    if (cracks) {
+      const all = new Path2D(); all.addPath(body); all.addPath(face);
+      ctx.save(); ctx.clip(all);
+      const oy = -Math.min(98, H * 0.6), tree = new Path2D();
+      for (let i = 0; i < cracks; i++) {
+        let a = ((i + 0.5 + 0.5 * hash(e.id + i)) / cracks) * TAU, qx = 2, qy = oy; tree.moveTo(qx, qy);
+        for (let q = 0; q < 5; q++) { const len = (12 + 12 * hash(e.id * 3 + i * 5 + q)) * (1.5 - hp); a += (hash(e.id + i * 7 + q) - 0.5) * 1.3; qx += Math.cos(a) * len * 0.7; qy += Math.sin(a) * len * 1.4; tree.lineTo(qx, qy); }
+      }
+      ctx.strokeStyle = CREAM; ctx.lineWidth = 5.5; ctx.stroke(tree); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke(tree);
+      if (hp < 0.4) { ctx.fillStyle = INK; ctx.fill(poly([[r + D + 4, -H - 20], [r - 7, -H - 20], [r - 3, -H + 14], [r + 6, -H + 9], [r + 11, -H + 24], [r + D + 4, -H + 16]])); }
+      ctx.restore();
+    }
     ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(body); ctx.stroke(face);
     ctx.restore();
   }
@@ -460,6 +464,9 @@ export function createEntities(): EntityLayer {
       }
       ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = c.accent; ctx.fill();
     }
+    // Everything inside this ring is hit when she arrives: wait one step outside it.
+    const R = f.def.moves.dspecial?.params?.hitR ?? 0;
+    if (R) { ctx.beginPath(); ctx.arc(x, y - 58, R, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = c.accent; ctx.stroke(); }
     if (Math.hypot(fx - x, fy - y) < 34) return; // standing in it: no second figure to read
     const v = spareView(e, s); if (!v) return;
     v.update(pose(f, e, { state: 'idle', sf: Math.floor(s.time) % 60, facing: (e.data.facing as 1 | -1) || e.facing || 1 }), s.world, x, y, s.dt);

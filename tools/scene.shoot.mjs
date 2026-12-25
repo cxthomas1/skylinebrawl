@@ -10,7 +10,7 @@ const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: D, hasTouch: T, isMobile: T });
 p.on('pageerror', (e) => console.log('PAGE ERROR', e.message, e.stack?.split('\n').slice(1, 4).join('\n')));
 p.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text()); });
-await p.goto('http://localhost:5182/tools/scene.html');
+await p.goto(`http://localhost:${process.env.SCENE_PORT ?? 5182}/tools/scene.html`);
 await p.waitForSelector('body[data-ready]', { timeout: 30000 });
 for (const a of args) {
   const [n, t = '0'] = a.split(':');

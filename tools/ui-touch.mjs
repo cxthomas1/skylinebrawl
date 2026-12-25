@@ -13,7 +13,7 @@ const phone = (size, notch, still) => async (open, ok) => {
   await look('title'); await t.p.touchscreen.tap(size[0] / 2, size[1] / 2); await t.on('tap to start', 'main'); await look('main');
 
   // One fighter against three CPUs.
-  await t.click('.t-brawl'); await t.on('BRAWL', 'select'); await look('select'); await t.click('.card:nth-child(2)');
+  await t.click('.t-brawl'); await t.on('VERSUS', 'select'); await look('select'); await t.click('.card:nth-child(2)');
   await t.click('.k-off .body'); await t.click('.k-off .body'); await t.click('.k-cpu .lv'); await look('levels'); await t.click('.cell:nth-child(6)');
   await t.click('.k-cpu .body'); await t.click('.card:nth-child(3)'); await look('select-four');
   await t.click('.stage'); await t.click('.rule', 'TIME'); await t.click('.rule', 'TIME'); await look('rules'); await t.click('.cell', '3:00');
@@ -31,7 +31,13 @@ const phone = (size, notch, still) => async (open, ok) => {
   ok('the stick moves him', (await drag()) > 50);
   await pause(); await look('pause');
   for (const [b, s] of [['.p-moves', 'movelist'], ['.p-keys', 'options'], ['.p-opt', 'options']]) { await t.click(b); await t.on(b, s); if (b === '.p-keys') { ok('on the buttons page', await t.p.locator('.btab.on[data-id=controls]').count() === 1); await look('pause-controls'); } await t.click('.backbtn'); await t.on('and back', 'pause'); }
-  await t.click('.p-big'); await t.on('resume', null); ok('the stick still moves him', (await drag()) > 50);
+  // RESUME counts 3, 2, 1 for the thumbs. Both of them down ends it early, losing the window goes back to the pause.
+  const frame = () => t.p.evaluate(() => window.__skyline.game.world.frame), left = () => t.p.evaluate(() => window.__skyline.game.resumeIn), stood = await frame();
+  await t.click('.p-big'); await t.on('resume', null); await wait(150); ok('still for a moment after RESUME', (await frame()) === stood && await t.p.locator('.recount').count() === 1); await t.shot(k + 'recount');
+  await wait(1100); ok('then it plays', (await frame()) > stood && await t.p.locator('.recount').count() === 0);
+  await pause(); await t.click('.p-big'); const j = await t.p.locator('.tc-jump').boundingBox(); await send('touchStart', [size[0] * 0.2, size[1] * 0.7], [j.x + j.width / 2, j.y + j.height / 2]); await wait(80); ok('two thumbs start it at once', (await left()) === 0); await send('touchEnd');
+  await pause(); await t.click('.p-big'); await t.p.evaluate(() => window.dispatchEvent(new Event('blur'))); await t.on('losing the window while it counts', 'pause'); await t.click('.p-big'); await wait(1100);
+  ok('the stick still moves him', (await drag()) > 50);
   await pause(); const f = (await t.world()).frame; await t.click('.p-again'); await t.on('restart', null); ok('from the start', (await t.world()).frame < f);
 
   // Results. The last touch of the fight must not press anything.
@@ -50,10 +56,14 @@ const phone = (size, notch, still) => async (open, ok) => {
   await t.click('.p-reset'); await t.on('reset', null); await pause(); await t.click('.p-quit'); await t.on('quit', 'main');
 
   // Books and options.
-  await t.click('.t-howto'); await t.at('howto'); for (const id of ['win', 'move', 'attack', 'defend', 'special', 'fresnel', 'ballast', 'tourbillon', 'gavel']) { await tab(id); await look('howto-' + id); } await t.click('.backbtn'); await t.on('back', 'main');
+  await t.click('.t-howto'); await t.at('howto'); for (const id of ['win', 'move', 'home', 'attack', 'defend', 'special', 'fresnel', 'ballast', 'tourbillon', 'gavel']) { await tab(id); await look('howto-' + id); } await t.click('.backbtn'); await t.on('back', 'main');
   await t.click('.t-options'); await t.at('options'); for (const id of ['sound', 'picture', 'controls']) { await tab(id); await look('options-' + id); }
   await t.click('.backbtn'); await t.on('back', 'main');
   await t.click('.t-quick'); w = await t.fight(); ok('quick fight by touch', w.players[0].device === 'touch' && w.players[1].device === 'cpu', w.players);
+  // Walking off the roof says what to do while there is still time to do it.
+  await t.go(); await t.p.evaluate(() => { localStorage.removeItem('skyline-brawl.coach.v1'); window.tip = null; const look = () => { const f = window.__skyline.game.world?.fighters[0]; if (f && !window.tip && document.querySelector('.coach.on.jump')) window.tip = { y: f.y, lit: !!document.querySelector('.tc-jump.tip') }; if (!window.tip) requestAnimationFrame(look); }; look(); });
+  await send('touchStart', [size[0] * 0.17, size[1] * 0.66]); await send('touchMove', [size[0] * 0.17 - 50, size[1] * 0.66]); await t.p.waitForFunction(() => window.tip, null, { timeout: 9000 }).catch(() => {}); await t.shot(k + 'coach'); await send('touchEnd');
+  const tip = await t.p.evaluate(() => window.tip); ok('off the roof: JUMP BACK before y = 200, and the button is lit', tip && tip.y < 200 && tip.lit, tip);
   await pause(); await t.click('.p-pick'); await t.on('fighters', 'select'); await t.click('.backbtn'); await t.on('back', 'main');
   if (size[0] === 844) { await t.p.setViewportSize({ width: 390, height: 844 }); await wait(300); await t.shot(k + 'portrait'); ok('portrait: asks to turn the phone', await t.p.locator('.rotate').isVisible()); }
 };

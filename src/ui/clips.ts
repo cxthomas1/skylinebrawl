@@ -12,6 +12,7 @@ export const CLIPS = {
   // ── move ──
   run: { cast: [{ char: 'tourbillon', x: -230 }], tape: [[[16, 42, null, 1], [62, 88, null, -1]]], loop: 112, w: 620, h: 420, x: -10, still: 34, sky: DAY },
   jump: { cast: [{ char: 'fresnel', x: 0 }], tape: [[[16, 19, 'JUMP'], [78, 108, 'JUMP']]], loop: 164, w: 330, h: 480, floor: 0.88, still: 108, sky: SEA },
+  twice: { cast: [{ char: 'fresnel', x: 0 }], tape: [[[16, 40, 'JUMP'], [46, 60, 'JUMP']]], loop: 164, w: 330, h: 860, floor: 0.88, still: 62, sky: DUSK },
   back: { cast: [{ char: 'gavel', x: 790, y: 560, facing: -1 }], tape: [[[0, 40, null, -0.1], [8, 14, 'JUMP'], [40, 46, 'SPECIAL', -0.2, -1], [60, 110, null, -0.6], [140, 144, null, 0, -1]]], loop: 190, w: 620, h: 820, x: 690, floor: 0.36, still: 60, sky: SEA },
   /** The mistake that costs most first stocks: a dodge aimed at the roof leaves her helpless. */
   dodgeOff: { cast: [{ char: 'fresnel', x: 760, y: 130, facing: -1 }], tape: [[[20, 30, 'SHIELD', -0.7, -0.7]]], loop: 112, w: 620, h: 820, x: 690, floor: 0.36, still: 60, sky: DUSK },

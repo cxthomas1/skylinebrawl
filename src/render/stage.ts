@@ -628,10 +628,11 @@ const PAINT: Record<LayerName, Paint> = {
       g.fillStyle = L.stone; g.beginPath(); g.arc(x, 40, 13, Math.PI, 0); g.fill();
       g.fillStyle = L.brassS; g.beginPath(); g.arc(x, 40, 7, Math.PI, 0); g.fill();
     }
-    // Name plate.
-    cel(g, poly([[-216, 78], [146, 78], [154, 86], [154, 122], [146, 130], [-216, 130], [-224, 122], [-224, 86]]), { base: L.sign, shade: L.sign, lit: undefined }, { depth: 0, line: 4 });
-    g.strokeStyle = L.brass; g.lineWidth = 3; g.strokeRect(-215, 85, 360, 38);
-    text(g, 'MERIDIAN EXCHANGE', -35, 105, 26, L.brass, { align: 'center', base: 'middle' });
+    // Name plate: carved into the wall and faded, because the cards' status chips sit in front of it.
+    const slate = mix(L.sign, L.stoneS, 0.6), cut = mix(L.brass, slate, 0.55);
+    g.fillStyle = slate; g.fill(poly([[-216, 78], [146, 78], [154, 86], [154, 122], [146, 130], [-216, 130], [-224, 122], [-224, 86]]));
+    g.strokeStyle = cut; g.lineWidth = 2; g.strokeRect(-215, 85, 360, 38);
+    g.font = '400 26px Bungee, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = cut; g.fillText('MERIDIAN EXCHANGE', -35, 106);
     // Gilded corners: the ledges. Brightest solid things in the frame, on purpose.
     for (const sd of [-1, 1]) {
       const X = (v: number) => (sd < 0 ? x0 + v : x1 - v);

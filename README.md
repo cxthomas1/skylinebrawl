@@ -3,8 +3,8 @@
 A comic-book platform fighter for your browser. The skyline of Port Meridian is being auctioned off, tower by tower.
 Two heroes object. Hit your rival to raise their percent, then knock them off the roof.
 
-- 1 player against the computer, 2 players on one computer, or training
-- Keyboard, gamepad or touch screen
+- 2 to 4 fighters, any mix of people and computer players on one device, or training
+- Keyboard, gamepad or touch screen. A gamepad also works on a phone
 - Four fighters: a lighthouse keeper who builds walls of light, a diver with an anchor on a chain, a clockmaker who
   rewinds herself, and an auctioneer who buys your moves
 
@@ -21,6 +21,12 @@ phone on the same Wi-Fi to play with touch controls.
 
 To put it online for other people, see [docs/DEPLOY.md](docs/DEPLOY.md).
 
+On the main menu, **Quick Fight** starts at once against the computer. **Versus** lets you choose fighters, seats and rules.
+A second player joins by pressing a button on another gamepad or on the other half of the keyboard. This works on a phone
+too, with a connected gamepad or keyboard. Everyone plays on the same screen: there is no online play.
+
+The computer starts at level 1 of 9. After a match against it, the results offer the next level up or down.
+
 ## Controls
 
 | Action | Player 1 keys | Player 2 keys | Gamepad (Xbox names) | Touch |
@@ -33,18 +39,30 @@ To put it online for other people, see [docs/DEPLOY.md](docs/DEPLOY.md).
 | Shield | Left Shift or E | M | LT or RT | Shield |
 | Grab | U or R | N | RB | Grab |
 | Ultimate | I or T | B | Click the right stick | Ultimate, when it lights up |
+| Taunt | C | V | Select (View, Share) | Tap your own % |
 | Walk | Q | Num + | Tilt the stick a little | Push the stick a little |
 | Pause | Esc | Esc | Start | Pause button |
 
-Player 2 can also use the number pad: 0 jump, 1 attack, 2 special, 3 heavy, 4 shield, 5 grab, 6 ultimate.
+Player 2 can also use the number pad: 0 jump, 1 attack, 2 special, 3 heavy, 4 shield, 5 grab, 6 ultimate, minus taunt.
 Keyboard keys can be changed in Options.
 
 **The basics**
 
 - Attack and Special change with the direction you hold.
-- To get back to the roof: jump in the air, then hold up and press Special.
+- Tap Jump for a short hop, hold it for a full jump. Jump again in the air.
+- **Special up brings you home.** Jump in the air first, then hold up and press Special. An air dodge aimed with a
+  direction does not: off the roof it leaves you helpless until you land.
 - Shield plus a direction dodges. Grabs beat shields.
+- Down throw starts combos: grab, press down, then hit them on the way up.
 - Heavies finish. Save them for when the other percent is high.
+- A taunt you see through to the end pays a little ultimate meter. Anyone can hit you while you do it.
+
+**The four**
+
+- **Fresnel**: her beam is strong only through her own pane of light, and three shots use the pane up. Break it or jump it.
+- **Ballast**: huge reach, slow. Let him swing, then step in.
+- **Tourbillon**: her ghost shows where Rewind will put her. Wait one step away from it, then swing.
+- **Gavel**: buys your last special and hits a quarter harder with it. You are paid in ultimate meter. Grab him through his raised paddle.
 
 ## Commands
 

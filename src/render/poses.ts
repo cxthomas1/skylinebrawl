@@ -149,7 +149,7 @@ export const CLIPS: Record<string, Clip> = {
     { hy: 0.64 }, { smear: 1.1 }),
   brace: c( // lamp thrown up overhead, feet wide
     { hx: -0.02, hy: 0.7, lean: 14, tw: -0.2, hF: [0.3, -0.5], hB: [0.45, -0.3], pa: 70, two: 1 },
-    { hx: 0, hy: 0.82, lean: -6, tw: 0.1, hF: [0.3, 0.5], hB: [0.4, 0.4], fF: [-0.42, 0], fB: [0.4, 0], pa: 90, two: 1, head: -12 },
+    { hx: 0, hy: 0.82, lean: -6, tw: 0.1, hF: [0.78, 0.3], hB: [0.8, 0.1], fF: [-0.42, 0], fB: [0.4, 0], pa: 90, two: 1, head: -12 },
     {}, { by: 'none', smear: 0, face: 'shout' }),
   grab: c(
     { hx: -0.06, hy: 0.86, lean: -2, tw: -0.3, hF: [-0.3, -0.3], hB: [-0.05, -0.2], pa: 140, head: 4 },
@@ -169,7 +169,7 @@ export const CLIPS: Record<string, Clip> = {
     {}, { by: 'prop', smear: 1.2 }),
   stance: c(
     { hx: -0.02, hy: 0.94, lean: -2, tw: -0.2, hF: [0.2, -0.4], hB: [0.4, 0], pa: 100, head: 2 },
-    { hx: 0, hy: 0.96, lean: -5, tw: -0.1, hF: [0.42, -0.2], hB: [-0.15, -0.5], fF: [-0.2, 0], fB: [0.2, 0], pa: 92, head: -4 },
+    { hx: 0, hy: 0.96, lean: -5, tw: -0.1, hF: [0.92, -0.2], hB: [-0.15, -0.5], fF: [-0.2, 0], fB: [0.2, 0], pa: 92, head: -4 },
     {}, { by: 'none', smear: 0, face: 'smug' }),
   rewind: c(
     { hx: 0, hy: 0.88, lean: 6, bend: 6, tw: 0.2, hF: [0.32, 0.5], hB: [0.25, -0.35], pa: 120, head: 8 },

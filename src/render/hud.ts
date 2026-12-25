@@ -2,9 +2,10 @@
  * The damage number is the hero of each card: it stands in front of everything else and breaks the top of the plate.
  * Everything on the glass: player cards, match clock, combo counters, off-screen bubbles, head markers and the debug
  * overlay. Laid out in points (1 point = 1 px at 1280×720) and scaled as one, so it stays legible on a phone.
- * Stock icons are the fighter's own head; a lost one goes dark and is struck off.
+ * Stock icons are the fighter's own head; a lost one goes dark and is struck off. On a phone they are plain discs and hollow rings.
  */
-import { G } from '../data';
+import { CARD, cardRow } from './cards';
+import { FIGHTERS, G } from '../data';
 import { hitPos, hurtbox } from '../sim/combat';
 import { score } from '../sim/world';
 import type { Fighter, SpecialSlot, World } from '../sim/types';
@@ -19,7 +20,7 @@ type Ctx = CanvasRenderingContext2D;
 
 /** Player tag colours, separate from costume colours so two of the same fighter never mix up. */
 export const TAGS = ['#ff4d4d', '#3d8bff', '#ffc21f', '#35c25a'];
-const CPU_TAG = '#8d8a9c';
+const CPU_TAG = '#8d8a9c', GOLD = '#ffc940';
 /** cpu: 1 to 9 = a CPU's level, 0 = a person, -1 = the training dummy. */
 export const tagOf = (f: Fighter) => (f.cpu > 0 ? 'CPU' : f.cpu < 0 ? 'DUMMY' : `P${f.id + 1}`);
 export const tagColor = (f: Fighter) => (f.cpu !== 0 ? CPU_TAG : TAGS[f.id % 4]);
@@ -43,7 +44,7 @@ export interface Hud {
 
 export function createHud(portrait: DrawPortrait): Hud {
   let cards: Card[] = [];
-  let clockJolt = 0, lastSec = -1;
+  let clockJolt = 0, clockFade = 1, lastSec = -1;
 
   /** Device px per HUD point. Desktop: a 1280×720 layout that never gets smaller than readable. Phone: CSS px. */
   const scale = (cam: Camera) => (cam.compact ? cam.px * clamp(Math.min(cam.W, cam.H) / cam.px / 390, 0.9, 1.35) : Math.max(0.72 * cam.px, Math.min(cam.W / 1280, cam.H / 720)));
@@ -73,21 +74,17 @@ export function createHud(portrait: DrawPortrait): Hud {
     face: number[]; dmg: number[]; plate: number[]; meter: number[];
     font: number; tower: number; chips: number[];
   }
-  const DESK: Lay = { w: 262, h: 112, face: [6, 30, 48], dmg: [216, 73, 72, 30], plate: [8, 78, 244, 21], meter: [14, 103, 234, 8], font: 16, tower: 15, chips: [62, -12, 1] };
-  const PHONE: Lay = { w: 162, h: 66, face: [4, 9, 31], dmg: [132, 41, 46, 18], plate: [3, 44, 154, 15], meter: [6, 62, 147, 5], font: 12.5, tower: 9.5, chips: [4, 74, 0.8] };
+  const DESK: Lay = { ...CARD.desk, face: [6, 30, 48], dmg: [216, 73, 72, 30], plate: [8, 78, 244, 21], meter: [14, 103, 234, 8], font: 16, tower: 15, chips: [62, -22, 1.35] };
+  const PHONE: Lay = { ...CARD.phone, face: [4, 9, 31], dmg: [132, 41, 46, 18], plate: [3, 44, 154, 17], meter: [6, 65, 147, 9], font: 12.5, tower: 13, chips: [4, 81, 0.95] };
 
   function draw(ctx: Ctx, world: World, views: FighterView[], pos: Float32Array, cam: Camera, dt: number, time: number) {
     if (cards.length !== world.fighters.length) reset(world);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const s = scale(cam), n = world.fighters.length, W = cam.W / s, H = cam.H / s;
     const small = cam.compact, L = small ? PHONE : DESK;
-    // Cards sit in one centred row for two to four fighters. On a phone a pair stands either side of the clock, wide enough apart to leave the catwalk in view; three or four fill the row
-    // left of the pause button and the clock drops below them.
-    const iL = cam.insetL / s, iR = cam.insetR / s, free = W - iL - iR;
-    const row = small && n > 2, room = row ? free - 70 : free - 16;
-    const gap = small && n <= 2 ? clamp(free * 0.5, L.w + 104, 400) : Math.min(room / n, L.w + (n <= 2 ? 200 : 46)), fit = Math.min(1, (gap - 4) / L.w), cw = L.w * fit, ch = L.h * fit, mid = row ? iL + 6 + room / 2 : iL + free / 2;
+    const iR = cam.insetR / s, { row, fit, cw, ch, mid, y, x: at } = cardRow(n, W, H, small, cam.insetL / s, iR);
     world.fighters.forEach((f, i) => {
-      const c = cards[i], x = mid + (i - (n - 1) / 2) * gap - cw / 2, y = small ? 9 : H - ch - 9;
+      const c = cards[i], x = at(i);
       const k = Math.min(dt, 3);
       c.jolt = Math.max(0, c.jolt - 0.085 * k);
       c.shown = f.damage < c.shown - 0.5 ? Math.max(f.damage, c.shown - Math.max(2, (c.shown - f.damage) * 0.2) * k) : f.damage;
@@ -106,13 +103,21 @@ export function createHud(portrait: DrawPortrait): Hud {
       card(ctx, f, c, world, L, i >= n / 2, time, s * fit);
       ctx.restore();
     });
-    ctx.save(); ctx.scale(s, s); ctx.translate(row || small ? mid : W - iR - 86, row ? ch + 42 : small ? 23 : 32); if (small) ctx.scale(row ? 0.62 : 0.76, row ? 0.62 : 0.76);
+    ctx.save(); ctx.scale(s, s); ctx.translate(row || small ? mid : W - iR - 86, row ? 9 + 100 * fit + 18 : small ? 23 : 32); if (small) ctx.scale(row ? 0.62 : 0.76, row ? 0.62 : 0.76);
+    if (row) { // it hangs lower there, so it thins out while someone is behind it
+      const cy = 9 + 100 * fit + 18, near = world.fighters.some((g) => { const gy = cam.toY(pos[g.id * 2 + 1]) / s; return inPlay(g) && Math.abs(cam.toX(pos[g.id * 2]) / s - mid) < 74 && gy > cy - 10 && gy - 150 * cam.zoom / s < cy + 16; });
+      clockFade += clamp((near ? 0.42 : 1) - clockFade, -0.08 * dt, 0.05 * dt); ctx.globalAlpha = clockFade;
+    }
     clock(ctx, world, dt, time);
     ctx.restore();
   }
 
   function head(ctx: Ctx, img: HTMLCanvasElement, x: number, y: number, d: number, col: ReturnType<typeof colorsOf>, gone: boolean) {
     const r = d / 2;
+    if (d < 14.5) { // too small for a face: a full disc or an empty ring
+      ctx.beginPath(); ctx.arc(x, y, r * (gone ? 0.72 : 0.9), 0, 7); ctx.lineWidth = gone ? 5.6 : 4; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = gone ? INK : col.accent; ctx.fill();
+      ctx.lineWidth = gone ? 2 : 1.6; ctx.strokeStyle = gone ? '#a99bbd' : CREAM; ctx.stroke(); return;
+    }
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.lineWidth = d * 0.24; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = gone ? '#4a3f5c' : col.accent; ctx.fill();
     if (!gone) { ctx.save(); ctx.clip(); ctx.drawImage(img, x - r * 1.05, y - r * 1.05, d * 1.1, d * 1.1); ctx.restore(); }
     else { ctx.beginPath(); ctx.moveTo(x - r * 0.6, y + r * 0.6); ctx.lineTo(x + r * 0.6, y - r * 0.6); ctx.lineWidth = d * 0.16; ctx.strokeStyle = '#e2384d'; ctx.stroke(); }
@@ -143,6 +148,7 @@ export function createHud(portrait: DrawPortrait): Hud {
     if (c.jolt > 0.5) { ctx.fillStyle = '#ffffff'; ctx.globalAlpha *= 0.55; ctx.fillRect(qx - 5, qy - 5, q * 1.5, q * 1.3); }
     ctx.restore();
     tile(); ctx.lineWidth = small ? 3 : 4; ctx.strokeStyle = INK; ctx.stroke();
+    if (f.owned) { ctx.lineWidth = small ? 7 : 9; ctx.stroke(); ctx.lineWidth = small ? 3 : 4; ctx.strokeStyle = GOLD; ctx.stroke(); } // holding something he bought
     // Tag, name, and the stocks in one row.
     const tag = tagOf(f), fs = L.font, tw = fs * (tag.length > 3 ? 3 : tag.length > 2 ? 2.1 : 1.6), by = py + ph / 2 + fs * 0.34;
     slab(ctx, px + 4, py + 2.5, tw, ph - 5, 2.5); ctx.fillStyle = tagColor(f); ctx.fill();
@@ -158,8 +164,9 @@ export function createHud(portrait: DrawPortrait): Hud {
     }
     meter(ctx, c, f, col, time, L.meter[0], L.meter[1], L.meter[2], L.meter[3], small ? 12 : 19);
     damage(ctx, c, L.dmg[0], L.dmg[1], L.dmg[2], L.dmg[3]);
-    ctx.save(); ctx.translate(L.chips[0], L.chips[1]); ctx.scale(L.chips[2], L.chips[2]); chips(ctx, f, world, time); ctx.restore();
-    if (c.combo >= 3) { ctx.save(); if (small) { ctx.translate(right ? 34 : 116, 122); ctx.scale(0.72, 0.72); } else ctx.translate(right ? 30 : 214, -34); comboTag(ctx, c, col, 0, 0); ctx.restore(); }
+    ctx.save(); const tight = small && world.fighters.length > 2, z = tight ? 0.88 : L.chips[2]; // four on a phone: icons before words, so a row never reaches the clock
+    ctx.translate(L.chips[0], L.chips[1]); ctx.scale(z, z); chips(ctx, f, world, time, (L.w - L.chips[0]) / z + (small ? 0 : 24), small ? 1 : -1, tight); ctx.restore();
+    if (c.combo >= 3) { ctx.save(); if (small) { const n = world.fighters.length, row = n > 2; ctx.translate(right === row ? 116 : 34, row && f.id * 2 === n - 1 ? 162 : 130); ctx.scale(0.72, 0.72); } /* a full row turns its counts away from the clock */ else ctx.translate(right ? 30 : 214, -34); comboTag(ctx, c, col, 0, 0); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
 
@@ -207,42 +214,49 @@ export function createHud(portrait: DrawPortrait): Hud {
     }
   }
 
-  /** Small status plates stacked above the card. */
-  function chips(ctx: Ctx, f: Fighter, world: World, time: number) {
-    let x = 0; const y = 0, now = world.frame;
-    const plate = (w: number, fill: string) => { slab(ctx, x, y, w, 19, 4); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = fill; ctx.fill(); };
+  /** Small status plates above the card (below it on a phone). A row that would run past `room` breaks and carries on in direction `grow`. */
+  function chips(ctx: Ctx, f: Fighter, world: World, time: number, room: number, grow: 1 | -1, tight: boolean) {
+    let x = 0, y = 0; const now = world.frame;
+    const plate = (w: number, fill: string, edge = '') => {
+      if (x > 0 && x + w > room) { x = 0; y += 26 * grow; }
+      slab(ctx, x, y, w, 19, 4); ctx.lineJoin = 'round'; ctx.lineWidth = edge ? 7 : 4; ctx.strokeStyle = INK; ctx.stroke();
+      if (edge) { ctx.lineWidth = 3.6; ctx.strokeStyle = edge; ctx.stroke(); }
+      ctx.fillStyle = fill; ctx.fill();
+    };
     const label = (s: string, ox: number, col: string) => text(ctx, s, x + ox, y + 14.5, 15, col, { font: READ, weight: 600 });
-    if (f.char === 'fresnel') {
-      const n = world.entities.filter((e) => e.kind === 'pane' && e.owner === f.id && !e.dead).length, cd = (f.cooldown.nspecial ?? 0) - now;
-      plate(58, '#251b34'); label('PANE', 8, CREAM);
-      ctx.fillStyle = n ? '#ffc847' : cd > 0 ? '#5b4d70' : '#8a7a9a'; ctx.strokeStyle = CREAM;
-      ctx.beginPath(); ctx.moveTo(x + 44, y + 3); ctx.lineTo(x + 53, y + 3); ctx.lineTo(x + 50, y + 16); ctx.lineTo(x + 41, y + 16); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.5; if (n || cd <= 0) ctx.stroke();
-      x += 66;
+    if (f.char === 'fresnel') { // her pane: gold while it stands, hollow when she can set one, dark while it recharges
+      const n = world.entities.filter((e) => e.kind === 'pane' && e.owner === f.id && !e.dead).length, cd = (f.cooldown.nspecial ?? 0) - now, up = n > 0 || cd <= 0;
+      plate(30, '#251b34');
+      ctx.beginPath(); ctx.moveTo(x + 11, y - 3); ctx.lineTo(x + 23, y); ctx.lineTo(x + 19, y + 22); ctx.lineTo(x + 7, y + 19); ctx.closePath();
+      ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = n ? '#ffc847' : up ? '#4b3767' : '#3b2e4e'; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = up ? CREAM : '#7d6f92'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 14, y + 3); ctx.lineTo(x + 11.5, y + 15); ctx.lineWidth = 2; ctx.stroke();
+      x += 38;
     } else if (f.char === 'tourbillon') {
       const until = f.cooldown.dspecial ?? 0, left = until - now, total = f.def.moves.dspecial?.cooldown || 240, k = left > 0 ? 1 - clamp(left / total, 0, 1) : 1, on = left <= 0 && !f.sold.dspecial;
-      plate(on ? 74 : 84, on ? '#8d3479' : '#251b34');
+      const pw = tight ? (on ? 28 : 40) : on ? 74 : 84; plate(pw, on ? '#8d3479' : '#251b34');
       const cx = x + 14, cy = y + 9.5; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.fillStyle = '#4b3767'; ctx.fill();
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.closePath(); ctx.fillStyle = '#7ff2c4'; ctx.fill();
-      label('REWIND', 25, on ? '#d8ffef' : '#a99bbd'); if (!on) label(String(Math.ceil(Math.max(0, left) / 60)), 69, '#7ff2c4');
-      x += (on ? 74 : 84) + 8;
-    } else if (f.char === 'gavel') {
+      if (!tight) label('REWIND', 25, on ? '#d8ffef' : '#a99bbd'); if (!on) label(String(Math.ceil(Math.max(0, left) / 60)), pw - 15, '#7ff2c4');
+      x += pw + 8;
+    } else if (f.char === 'gavel') { // the next lot itself, standing proud of its plate
       const next = Math.floor(f.v.lotNext ?? 0) % 3;
-      plate(74, '#251b34'); label('NEXT', 8, CREAM);
-      ctx.save(); ctx.translate(x + 57, y + 9); lotItem(ctx, next, 12, PALETTES.gavel[0].m.metal, colorsOf(f), 2); ctx.restore();
-      x += 82;
+      plate(34, '#251b34');
+      ctx.save(); ctx.translate(x + 17, y + 9); lotItem(ctx, next, 15, PALETTES.gavel[0].m.metal, colorsOf(f), 2); ctx.restore();
+      x += 42;
       const o = f.owned;
       if (o) {
         const def = world.fighters.find((q) => q.char === o.from)?.def ?? f.def, nm = def.moves[o.slot].name.toUpperCase(), t = Math.ceil(Math.max(0, o.until - now) / 60);
-        ctx.font = `600 15px ${READ}`; const w = ctx.measureText(nm).width + 62;
-        plate(w, '#d42f45'); label(nm, 9, CREAM); label(`×${o.uses}`, w - 48, '#ffe08a'); label(`${t}s`, w - 23, CREAM); x += w + 8;
+        ctx.font = `600 15px ${READ}`; const w = ctx.measureText(nm).width + (tight ? 38 : 64);
+        plate(w, '#d42f45', GOLD); label(nm, 9, CREAM); label(`×${o.uses}`, tight ? w - 23 : w - 50, '#ffe08a'); if (!tight) label(`${t}s`, w - 25, CREAM); x += w + 9;
       }
     }
+    const lock = FIGHTERS.gavel.moves.nspecial.params?.lock ?? 600;
     for (const k of Object.keys(f.sold) as SpecialSlot[]) {
       const left = (f.sold[k] ?? 0) - now; if (left <= 0) continue;
-      const w = 104, wob = left < 90 ? Math.sin(time * 0.6) * 1.2 : 0;
-      ctx.save(); ctx.translate(0, wob); plate(w, '#fff4dc');
-      ctx.save(); slab(ctx, x, y, w, 19, 4); ctx.clip(); ctx.fillStyle = '#f0b9a4'; ctx.fillRect(x, y, w * clamp(left / 480, 0, 1) + 4, 19); ctx.restore();
-      label(`${SLOT_LABEL[k]} SOLD`, 9, '#b01c3c'); text(ctx, String(Math.ceil(left / 60)), x + w - 6, y + 14.5, 15, INK, { font: READ, weight: 600, align: 'right' }); ctx.restore(); x += w + 8;
+      const nm = SLOT_LABEL[k]; ctx.font = `600 15px ${READ}`; const w = ctx.measureText(nm).width + 84, wob = left < 90 ? Math.sin(time * 0.6) * 1.2 : 0;
+      ctx.save(); ctx.translate(0, wob); plate(w, '#fff4dc', '#d42f45');
+      ctx.save(); slab(ctx, x, y, w, 19, 4); ctx.clip(); ctx.fillStyle = '#f0b9a4'; ctx.fillRect(x, y, w * clamp(left / lock, 0, 1) + 4, 19); ctx.fillStyle = '#d42f45'; ctx.fillRect(x, y, 41, 19); ctx.restore();
+      label('SOLD', 7, CREAM); label(nm, 47, INK); text(ctx, String(Math.ceil(left / 60)), x + w - 8, y + 14.5, 15, '#b01c3c', { font: READ, weight: 600, align: 'right' }); ctx.restore(); x += w + 9;
     }
   }
 

@@ -113,6 +113,15 @@ const crowd = (n: number, dmg: number[]) => () => {
   const w = world('ballast', 'tourbillon', -330, -90); w.fighters.push(fighter(2, 'gavel', 130, -1), fighter(3, 'fresnel', 340, -1)); w.fighters.length = n;
   w.fighters.forEach((f, k) => { f.damage = dmg[k]; f.stocks = 3 - (k % 3); f.meter = k === 1 ? 100 : 20 + k * 20; }); return { w };
 };
+/** Every status chip at once: buyer with a lot in hand, sellers locked out. n = fighters, st = stocks. */
+const auction = (n: number, st = 3) => () => {
+  const w = world('gavel', 'fresnel', -330, -90), F = w.fighters; F.push(fighter(2, 'tourbillon', 130, -1), fighter(3, 'ballast', 340, -1)); F.length = n; w.rules.stocks = st;
+  F.forEach((f, k) => { f.damage = [139, 48, 104, 21][k]; f.stocks = Math.max(1, st - k); f.meter = [100, 55, 30, 80][k]; });
+  F[0].owned = { from: 'fresnel', slot: 'sspecial', uses: 2, until: w.frame + 600 }; F[0].v.lotNext = 2; F[1].sold.sspecial = w.frame + 560; if (n > 2) F[2].sold.nspecial = w.frame + 400; if (n > 3) F[3].sold.dspecial = w.frame + 100; return { w };
+};
+for (const [n, st] of [[2, 3], [2, 4], [4, 3], [4, 4], [2, 6]]) S[`auction${n}x${st}`] = auction(n, st);
+S.taunts = () => { const w = crowd(4, [0, 38, 84, 156])(); w.w.fighters.forEach((f, k) => { f.facing = k < 2 ? 1 : -1; }); return { w: w.w, tick: (q, i) => { for (const f of q.fighters) { f.v.taunts = 3; if (i >= 20) { f.state = 'taunt'; f.sf = i - 19; f.dur = 60; } } } }; };
+S.spent = () => { const w = crowd(4, [0, 38, 84, 156])(); w.w.fighters.forEach((f, k) => { air(f, -520 + k * 330, -230); state(f, k % 2 ? 'air' : 'helpless', 20); f.grounded = false; f.vy = 4; }); return w; };
 Object.assign(S, { three: crowd(3, [12, 48, 88]), four: crowd(4, [0, 38, 84, 156]), ramp: crowd(4, [20, 66, 107, 128]) });
 
 function real(chars: FighterId[], seed: number) { return createWorld(chars.map((char, k) => ({ char, cpu: 4, palette: chars.indexOf(char) < k ? 1 : 0 })), { stocks: 3, time: 420, training: false }, seed); }

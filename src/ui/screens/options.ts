@@ -90,7 +90,7 @@ export function optionsScreen(ctx: Ctx, open?: PageId): Screen {
     const say = () => {
       note.replaceChildren(...(kind === 'touch' ? ['Swipe from Attack: ', h('b', null, 'heavy'), '. Swipe from Special: ', h('b', null, 'aim it'), '. Tap your own %: ', h('b', null, 'taunt'), '.']
         : kind === 'pad' ? (here ? ['Flick the stick and press Attack: ', h('b', null, 'heavy'), '. The right stick does it too. ', h('b', null, actionGlyphs(ctx.devices, ctx.devices.connected().find((d) => d.startsWith('pad'))!, 'TAUNT')), ' taunts.'] : ['No gamepad yet. Plug one in and press any button.'])
-          : ['Direction + Attack or Special does something different. ', h('b', null, 'Hold Heavy to charge.')]));
+          : ['Direction + Attack or Special: another move. ', h('b', null, 'Hold Heavy to charge.')]));
     };
     say();
     const jump = kind === 'keys'

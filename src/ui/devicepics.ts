@@ -2,7 +2,6 @@
 import type { DeviceId, KeyAction } from '../app-types';
 import { ACTION_NAMES, KEY_ACTIONS, keyLabel } from '../input/keys';
 import { layoutSpots, TouchCore, type TouchBtn } from '../input/touch';
-import type { PadKind } from '../input/devices';
 import { Btn, NO_INPUT, type BtnName, type InputFrame } from '../sim/types';
 import type { Ctx } from './ctx';
 import { h, svg, type Child } from './dom';
@@ -78,8 +77,6 @@ const CALLS: { a: KeyAction | 'move'; t: string; side: 'l' | 'r'; y: number; to:
   { a: 'ATTACK', t: 'Attack', side: 'r', y: 69, to: [378, 158] },
   { a: 'ULT', t: 'Ultimate', side: 'r', y: 89, to: [340, 186] },
 ];
-/** What the small button left of the middle is called. */
-const SELECT: Record<PadKind, string> = { xbox: 'View', playstation: 'Create', nintendo: '-', generic: 'Select' };
 export function padPic(ctx: Ctx): DevicePic {
   const el = h('div.padpic');
   let stick: SVGElement | null = null, calls: [KeyAction | 'move', Element[]][] = [], kind = '';
@@ -98,7 +95,7 @@ export function padPic(ctx: Ctx): DevicePic {
     stick = art.querySelector('.stk');
     calls = [];
     const labels = CALLS.map((c) => {
-      const g = c.a === 'move' ? [h('kbd.pad.stick', null, 'Stick')] : c.a === 'TAUNT' ? [h('kbd.pad.sh', null, SELECT[ctx.devices.padKind(id)])] : actionGlyphs(ctx.devices, id, c.a, c.a !== 'ULT');
+      const g = c.a === 'move' ? [h('kbd.pad.stick', null, 'Stick')] : actionGlyphs(ctx.devices, id, c.a, c.a !== 'ULT');
       const e = h('span', { class: 'padcall ' + c.side, style: `top:${c.y}%` }, h('span.g', null, g), h('b', null, c.t));
       calls.push([c.a, [e, ...art.querySelectorAll(`[data-a="${c.a}"]`)]]);
       return e;
@@ -131,10 +128,11 @@ export function touchPic(): DevicePic {
   for (const s of core.spots) s.on = true;
   const arrows = (x: number, y: number, r: number, c: string) => [0, 90, 180, 270].map((a) => `<path d="M${r + 5} -9 L${r + 19} 0 L${r + 5} 9 Z" transform="translate(${x} ${y}) rotate(${a})" fill="${c}" stroke-width="3.5"/>`).join('');
   const art = svg(`<svg viewBox="0 72 ${PAD_W} ${PAD_H - 72}"><rect x="3" y="75" width="${PAD_W - 6}" height="${PAD_H - 78}" rx="34" fill="#ffc873" stroke="${I}" stroke-width="6"/><path d="M${PAD_W - 6} 90 V350 Q${PAD_W - 6} 384 804 384 H40 Q6 384 6 350 V290 Z" fill="#ff9d5c"/>
-    <path d="M210 250 H560 V384 H210 Z" fill="${I}"/><path d="M216 256 H554 V268 H216 Z" fill="#fff0cf"/>
+    <path d="M232 262 H538 V384 H232 Z" fill="#c9624a"/><path d="M218 250 H552 V268 H218 Z" fill="#fff0cf" stroke="${I}" stroke-width="5"/>
+    <g stroke="${I}" stroke-width="5"><rect x="196" y="88" width="150" height="54" rx="8" fill="#3a2f52"/><circle cx="224" cy="115" r="16" fill="#fff3d6"/></g>
     <g stroke="${I}" stroke-width="5"><circle cx="${rest.x}" cy="${rest.y}" r="66" fill="#fff3d6" fill-opacity=".5"/><circle class="knob" cx="${rest.x}" cy="${rest.y}" r="33" fill="#fff"/>
     ${core.spots.map((s) => `<g class="tb" data-b="${s.id}"><circle cx="${s.x}" cy="${s.y}" r="${s.r}" fill="${FACE[s.id][1]}"/>${s.id === 'ATTACK' || s.id === 'SPECIAL' ? arrows(s.x, s.y, s.r, '#e8412f') : ''}</g>`).join('')}</g>
-    <g font-family="'Barlow Condensed'" font-weight="700" fill="${I}" text-anchor="middle" font-size="25"><text x="${rest.x}" y="${rest.y - 82}" font-size="30">Move</text>${core.spots.map((s) => `<text x="${s.x}" y="${s.y + 8}">${FACE[s.id][0]}</text>`).join('')}</g></svg>`, 'phonepic');
+    <g font-family="'Barlow Condensed'" font-weight="700" fill="${I}" text-anchor="middle" font-size="25"><text x="${rest.x}" y="${rest.y - 82}" font-size="30">Move</text><text x="290" y="125" font-size="30" fill="#fff3d6">87%</text><text x="271" y="168">Tap: taunt</text>${core.spots.map((s) => `<text x="${s.x}" y="${s.y + 8}">${FACE[s.id][0]}</text>`).join('')}</g></svg>`, 'phonepic');
   const el = h('div.touchpic', null, art), knob = art.querySelector('.knob')!;
   const at = (e: PointerEvent): [number, number] => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(art.querySelector('svg')!.getScreenCTM()!.inverse()); return [p.x, p.y]; };
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch { /* gone already */ } core.down(e.pointerId, ...at(e)); });

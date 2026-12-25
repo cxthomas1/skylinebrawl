@@ -240,7 +240,7 @@ export function createFx(): Fx {
   function enter(f: Fighter, t: number, x: number, y: number, tool: { x: number; y: number }) {
     const c = colorsOf(f), d = f.facing, land = t === ENTER.land[f.char];
     if (f.char === 'fresnel') {
-      if (t === 0) { shard(GLINT, x - 150 * d, y - 66, 0, 0, 170, c.pale, INK, 16, 0); ring(x - 150 * d, y - 66, 20, 120, 10, 16, c.accent); }
+      if (t === 0) { shard(GLINT, x - 150 * d, y - 66, 0, 0, 120, c.pale, INK, 16, 0); ring(x - 150 * d, y - 66, 20, 120, 10, 16, c.accent); }
       if (t === ENTER.land.fresnel + 12) { shard(GLINT, tool.x, tool.y, 0, 0, 64, c.pale, INK, 16, 0); ring(tool.x, tool.y, 12, 74, 7, 14, c.accent); }
     } else if (f.char === 'ballast') {
       if (land) { dust(x, y, 14, 9, 19); ring(x, y, 30, 180, 13, 14, CREAM, 0, 0.2); }

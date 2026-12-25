@@ -70,9 +70,10 @@ describe('rules', () => {
       for (let t = 0; t < 60 * 100 && w.phase !== 'end'; t++) run(w, 1, () => c.map((k, i) => k.think(w, i)));
       if (w.winner < 0) continue;
       const f = w.fighters[w.winner];
-      let ok = false;
-      for (let t = 0; t < 100; t++) { run(w, 1); expect(f.state === 'dead' && w.phaseFrame > 12).toBe(false); ok ||= f.state === 'win'; }
-      all++; if (ok) posed++;
+      // Posing for at least the last 1.2 seconds before the results.
+      let held = 0;
+      for (let t = 0; t < 150; t++) { run(w, 1); expect(f.state === 'dead' && w.phaseFrame > 12).toBe(false); held = f.state === 'win' ? held + 1 : 0; }
+      all++; if (held >= 72) posed++;
     }
     expect(all).toBeGreaterThan(40);
     expect(posed / all).toBeGreaterThanOrEqual(0.97);

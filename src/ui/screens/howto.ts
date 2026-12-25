@@ -43,10 +43,13 @@ export function howToScreen(ctx: Ctx, open?: string): Screen {
       { clip: CLIPS.rise, text: 'Every hit raises their %', tag: '1' },
       { clip: CLIPS.far, text: 'High % flies further', tag: '2' },
       { clip: CLIPS.out, text: 'Off the edge: one stock lost', tag: '3' }] },
-    { id: 'move', t: 'MOVE', pic: PICS.move, head: 'Fell off? You can get back', panels: () => [
+    { id: 'move', t: 'MOVE', pic: PICS.move, head: 'Two jumps, and two sizes of jump', panels: () => [
       { clip: CLIPS.run, text: 'Run', keys: [{ g: act('left'), lit: stick('left') }, { g: act('right'), lit: stick('right') }] },
-      { clip: CLIPS.jump, text: 'Jump, and again in the air', keys: [{ g: act('JUMP'), lit: [16, 40] }, { g: act('JUMP'), lit: [46, 60] }] },
-      { clip: CLIPS.back, text: 'Jump, then rise to the ledge', keys: [{ g: act('JUMP'), lit: 'JUMP' }, { g: special('up'), lit: 'SPECIAL' }] }] },
+      { clip: CLIPS.jump, text: 'Tap: short hop. Hold: full jump', keys: [{ g: [word('Tap'), act('JUMP')], lit: [16, 24] }, { g: [word('Hold'), act('JUMP')], lit: [78, 108] }] },
+      { clip: CLIPS.twice, text: 'Jump again in the air', keys: [{ g: act('JUMP'), lit: [16, 40] }, { g: act('JUMP'), lit: [46, 60] }] }] },
+    { id: 'home', t: 'GET BACK', pic: PICS.home, head: 'Fell off? Special up brings you home', panels: () => [
+      { clip: CLIPS.back, text: 'Jump, then Special up to the ledge', keys: [{ g: act('JUMP'), lit: 'JUMP' }, { g: special('up'), lit: 'SPECIAL' }] },
+      { clip: CLIPS.dodgeOff, text: 'An aimed air dodge does not: you cannot act until you land', cls: 'beat', keys: [{ g: and('left', 'SHIELD'), lit: 'SHIELD' }] }] },
     { id: 'attack', t: 'ATTACK', pic: PICS.attack, head: 'Small hits first, heavy to finish', panels: () => [
       { clip: CLIPS.tap, text: 'Quick hits', keys: [{ g: act('ATTACK'), lit: 'ATTACK' }] },
       { clip: CLIPS.tilt, text: 'Aim it: stronger', keys: [{ g: and('right', 'ATTACK'), lit: 'ATTACK' }] },
@@ -54,10 +57,11 @@ export function howToScreen(ctx: Ctx, open?: string): Screen {
     { id: 'defend', t: 'DEFEND', pic: PICS.defend, head: 'Shield stops hits. Grab beats shield', panels: () => [
       { clip: CLIPS.shield, text: 'Hold to block. It shrinks', keys: [{ g: act('SHIELD'), lit: 'SHIELD' }] },
       { clip: CLIPS.dodge, text: 'Dodge behind them', keys: [{ g: and('left', 'SHIELD'), lit: 'SHIELD' }] },
-      { clip: CLIPS.grab, text: 'Grab, then throw', keys: [{ g: act('GRAB'), lit: 'GRAB' }, { g: act('right'), lit: stick('right') }] }] },
+      { clip: CLIPS.grab, text: 'Throw down to start a combo', keys: [{ g: act('GRAB'), lit: 'GRAB' }, { g: act('down'), lit: stick('down') }, { g: and('up', 'ATTACK'), lit: 'ATTACK' }] }] },
     { id: 'special', t: 'SPECIAL', pic: PICS.special, head: 'Four specials, one ultimate', panels: () => [
       { clip: CLIPS.special, text: 'Everyone has their own four', cls: 'wide', keys: [{ g: act('SPECIAL'), lit: [30, 62] }, { g: more('right'), lit: [100, 144] }, { g: more('up'), lit: [214, 290] }, { g: more('down'), lit: [330, 372] }] },
-      { clip: CLIPS.ultimate, text: 'Fight to fill the meter, then press', cls: 'wide ulti', keys: [{ g: act('ULT'), lit: 'ULT' }] }] },
+      { clip: CLIPS.ultimate, text: 'Fight to fill the meter, then press', cls: 'wide ulti', keys: [{ g: act('ULT'), lit: 'ULT' }] },
+      { clip: CLIPS.taunt, text: 'Taunt for a little meter', cls: 'slim', keys: [{ g: act('TAUNT'), lit: [20, 60] }] }] },
     ...FIGHTER_IDS.map((c): Page => ({ id: c, t: FIGHTERS[c].name, char: c, head: GIMMICK[c].head, panels: () => [
       { clip: DOES[c], text: GIMMICK[c].does, tag: 'Does' }, { clip: BEAT[c], text: GIMMICK[c].beat, tag: 'Beat it', cls: 'beat' }] })),
   ];

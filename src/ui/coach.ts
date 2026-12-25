@@ -45,7 +45,7 @@ function load(): Progress {
 
 export function createCoach(ctx: Ctx, root: HTMLElement): Coach {
   const p = load();
-  const chip = h('div.chip'), el = h('aside.coach', { 'aria-live': 'polite' }, chip);
+  const chip = h('div.callout'), el = h('aside.coach', { 'aria-live': 'polite' }, chip);
   root.append(el);
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(p)); } catch { /* storage blocked */ } };
 
@@ -76,7 +76,7 @@ export function createCoach(ctx: Ctx, root: HTMLElement): Coach {
     if (!t || !w || !f) { el.className = 'coach'; return; }
     words(t, d, home);
     // On the side where the eyes are; the percent one hangs on the opponent's own card.
-    el.className = `coach on ${t} ${t === 'recap' || t === 'heavy' ? 'mid' : f.x < 0 ? 'left' : 'right'}`;
+    el.className = `coach on ${t} ${t === 'recap' || t === 'heavy' ? 'centre' : f.x < 0 ? 'left' : 'right'}`;
     chip.style.left = chip.style.top = '';
     if (t !== 'percent') return;
     const r = el.getBoundingClientRect(), c = hudCard(foe, w.fighters.length, innerWidth, innerHeight, d === 'touch', r.left, innerWidth - r.right), half = chip.offsetWidth / 2;
@@ -89,7 +89,7 @@ export function createCoach(ctx: Ctx, root: HTMLElement): Coach {
       const people = cfg ? cfg.players.map((x, i) => ({ d: x.device, i })).filter((x) => x.d !== 'cpu' && x.d !== 'none') : [];
       if (!w || cfg?.mode === 'demo' || people.length !== 1) { if (tip) show(null, null); return; }
       const { d, i } = people[0], f = w.fighters[i];
-      if (seen !== w) { seen = w; hitAt = -999; damage = w.fighters.map((o) => o.damage); out = false; last = -999; }
+      if (seen !== w) { seen = w; hitAt = -999; damage = w.fighters.map((o) => o.damage); out = false; last = -999; foe = -1; }
       // Read off the state, not off world.events: one frame can cover several ticks.
       w.fighters.forEach((o, n) => {
         if (o.damage > damage[n]) {
@@ -99,7 +99,8 @@ export function createCoach(ctx: Ctx, root: HTMLElement): Coach {
         damage[n] = o.damage;
       });
       let t = coachFor(w, i, p, w.frame - hitAt);
-      if (t === 'percent' && foe < 0) t = null;
+      // Once started it is read to the end, even if the credit for that hit has lapsed.
+      if (t === 'percent' || (!t && !p.percent && w.phase === 'fight' && !w.cinematic && f.state !== 'dead' && f.state !== 'respawn')) t = foe < 0 ? null : 'percent';
       if (t === 'jump' || t === 'climb') out = true;
       else if (f.state === 'dead' || f.state === 'respawn') out = false;
       else if (out && (f.grounded || f.state === 'ledge')) { out = false; p.home++; save(); }

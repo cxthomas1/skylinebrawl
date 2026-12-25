@@ -443,7 +443,7 @@ export function selectScreen(ctx: Ctx, mode: Exclude<Mode, 'demo'>): Screen {
       if (s.kind === 'off') {
         const d = training ? undefined : freeDevice();
         v.join.replaceChildren(h('span.plus', null, outlined('+')), h('p', null, 'Add CPU'), ...(d && (!touch || d.startsWith('pad')) ? [h('p.how', null, menuGlyph(ctx.devices, d, 'confirm', true), 'to join')]
-          : touch && !training ? [h('p.how.far', null, 'or press a button on a gamepad or keyboard')] : []));
+          : touch && !training ? [h('p.far', null, 'or press a button on a gamepad or keyboard')] : []));
       }
     });
 

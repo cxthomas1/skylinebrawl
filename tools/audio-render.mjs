@@ -1,5 +1,5 @@
 /**
- * Measure the game's sound: `node tools/audio-render.mjs [songs] [tracks] [sfx] [match] [--out DIR] [--port 5183]`
+ * Measure the game's sound: `node tools/audio-render.mjs [songs] [tracks] [sfx] [match] [fight] [--out DIR] [--port 5183]`
  * With no section named, runs all of them. Writes WAVs and spectrograms to DIR (default: a temp folder).
  */
 import { spawn } from 'node:child_process';
@@ -49,6 +49,7 @@ const run = async (name, job) => {
   const r = await page.evaluate((j) => window.lab.run(j), job);
   if (r.wav) writeFileSync(join(out, name + '.wav'), Buffer.from(r.wav, 'base64'));
   if (r.image) writeFileSync(join(out, name + '.png'), Buffer.from(r.image, 'base64'));
+  Object.assign(r.stats, { spoken: r.spoken, crowd: r.crowd, desk: r.desk });
   r.stats.cost = (Date.now() - t0) / 10 / job.seconds;
   return r.stats;
 };
@@ -59,14 +60,14 @@ const row = (name, s) => name.padEnd(26) + n1(s.seconds) + n1(s.peakDb) + n1(s.r
 
 if (want('songs')) {
   console.log('\nSONGS (music slider 0.8, master 1)\n' + head);
-  for (const [id, sec, levels] of [['battle', 100, [0, 0.5, 1]], ['menu', 84, [0]], ['results', 42, [0]], ['sudden', 24, [1]]]) {
+  for (const [id, sec, levels] of [['battle', 100, [0, 0.5, 1]], ['menu', 84, [0]], ['results', 42, [0]], ['outbid', 46, [0]], ['sudden', 24, [1]]]) {
     if (pick && pick !== id) continue;
     for (const v of levels) console.log(row(`${id} @${v}`, await run(`${id}-${v}`, { seconds: Math.min(cap, sec), music: id, intensity: v, wav: true, image: true })));
   }
 }
 if (want('tracks')) {
   console.log('\nTRACKS SOLOED\n' + head);
-  for (const [id, sec] of [['battle', 100], ['menu', 84], ['results', 42], ['sudden', 24]]) {
+  for (const [id, sec] of [['battle', 100], ['menu', 84], ['results', 42], ['outbid', 46], ['sudden', 24]]) {
     if (pick && pick !== id) continue;
     for (const t of await page.evaluate((i) => window.lab.tracks(i), id)) console.log(row(`${id}/${t}`, await run('', { seconds: Math.min(cap, sec), music: id, intensity: 1, solo: [t] })).replace(/GAPS.*/, ''));
   }
@@ -87,6 +88,21 @@ if (want('match')) {
   console.log('\nBUSY MATCH\n' + head);
   console.log(row('defaults (0.8s)', await run('match-default', { seconds: 32, music: 'battle', intensity: 0.8, fx, vol: { master: 0.8, music: 0.8, sfx: 0.8 }, wav: true, image: true })));
   console.log(row('everything at 1.0', await run('match-max', { seconds: 32, music: 'battle', intensity: 1, fx, vol: { master: 1, music: 1, sfx: 1 }, wav: true })));
+}
+if (want('fight')) {
+  // Real CPU matches through the real sim, with and without the voices: how much they say and what they add.
+  const ALL = ['fresnel', 'ballast', 'tourbillon', 'gavel'];
+  console.log('\nREAL FIGHTS, 60 s from the first count (sliders 0.8)\n' + head);
+  for (const [name, chars, level] of [['two', ['ballast', 'gavel'], 5], ['four', ALL, 7], ['four-mute', ALL, 7], ['four-phone', ALL, 7]]) {
+    if (pick && pick !== name) continue;
+    const seconds = Math.min(cap, 60);
+    const s = await run('fight-' + name, { seconds, music: 'battle', intensity: 0.5, fight: { chars, level, seed: 11, stocks: 3, time: 420, voices: name !== 'four-mute' }, lite: name === 'four-phone', vol: { master: 0.8, music: 0.8, sfx: 0.8 }, wav: true, image: true });
+    console.log(row(name, s));
+    const kinds = {};
+    for (const l of s.spoken) { const k = l.mouth < 0 ? 'auctioneer' : l.line.split('/')[1].replace('2', ''); kinds[k] = (kinds[k] ?? 0) + 1; }
+    const loose = s.spoken.filter((l) => l.mouth >= 0).map((l) => l.at), gaps = loose.slice(1).map((t, i) => t - loose[i]).sort((a, b) => a - b);
+    console.log(`  ${s.spoken.length} lines ${JSON.stringify(kinds)}, at most ${s.crowd} at once, ${s.desk} sounds on the desk; between lines: median ${(gaps[gaps.length >> 1] ?? 0).toFixed(2)} s, shortest ${(gaps[0] ?? 0).toFixed(2)} s`);
+  }
 }
 if (want('live')) {
   // CPU time of the page's own process while the real thing plays: percent of one core.
@@ -131,7 +147,8 @@ if (want('live')) {
       await L('... its tail, music held down', 300, 'void 0');
       await wait(5000);
       await L('music back', 1500);
-      await L('FINAL BID sting', 850, "live.send({t:'sudden',ids:[0,1]},{sudden:true})");
+      await L('TIME!', 900, "live.send({t:'timeup'},{phase:'time'})");
+      await L('FINAL BID sting', 1400, "live.send({t:'sudden',ids:[0,1]},{sudden:true,phase:'intro',phaseFrame:30})");
       await wait(400);
       await L('stripped, faster track', 2500, "live.send(null,{sudden:true})");
       await L('five', 900, "live.send({t:'last',n:5},{sudden:true})");
@@ -142,6 +159,9 @@ if (want('live')) {
       await page.evaluate(() => window.lab.live.audio.music('results'));
       await wait(300);
       await L('results fanfare', 2500);
+      await page.evaluate(() => window.lab.live.audio.music('outbid'));
+      await wait(300);
+      await L('outbid, the falling motif', 2500);
       await L('music(null)', 10, 'live.audio.music(null)');
       await wait(1500);
       await L('silence', 500);

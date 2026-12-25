@@ -8,7 +8,7 @@ import { loadKeyboardLayout } from '../input/keys';
 import type { TouchPlus } from '../input/touch';
 import type { Ctx, Prefs, Screen } from './ctx';
 import { h, reducedMotion } from './dom';
-import { DEFAULT_LINEUP, readLineup } from './match';
+import { DEFAULT_LINEUP, outbid, readLineup } from './match';
 import { refreshGlyphs } from './widgets';
 import { mainScreen, titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
@@ -105,7 +105,7 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
       game.setPaused(false, byTouch ? THUMBS : 0);
       recount();
     },
-    results(world, cfg) { hideReminder?.(); toasts.replaceChildren(); audio.music(world.winner < 0 || (cfg.players[world.winner].device === 'cpu' && cfg.players.some((p) => p.device !== 'cpu')) ? 'outbid' : 'results'); clearStack(); ctx.push(resultsScreen(ctx, world, cfg)); },
+    results(world, cfg) { hideReminder?.(); toasts.replaceChildren(); audio.music(outbid(cfg, world.winner) ? 'outbid' : 'results'); clearStack(); ctx.push(resultsScreen(ctx, world, cfg)); },
     toast(text) {
       const t = h('p.toast', null, text);
       toasts.append(t);
@@ -257,7 +257,7 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     const w = game.world, cfg = game.config;
     if (w && cfg) cfg.players.forEach((p, i) => { if (devices.ultReady) devices.ultReady[p.device] = (w.fighters[i]?.meter ?? 0) >= 100; });
     recount();
-    coach.frame(stack.length ? null : w, cfg);
+    coach.frame(stack.length || game.resumeIn > 0 ? null : w, cfg);
     cover();
     if (!stack.length) return;
     const batch = devices.menu();

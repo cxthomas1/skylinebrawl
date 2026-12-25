@@ -7,7 +7,7 @@
   "bio": "Odile built every public clock in Port Meridian, and each one runs a second slow. She has been saving those seconds for thirty years. Tonight she intends to spend them.",
   "tips": ["Your ghost shows where Rewind will put you. So can they. Move so the ghost is somewhere useful.", "Second Hand strikes twice: once now, once a moment later from where you began.", "You are the lightest fighter here. Hit, leave, and do not trade."],
   "bars": {"power": 2, "speed": 5, "range": 3, "weight": 1},
-  "stats": {"weight": 78, "height": 116, "width": 42, "walk": 9.5, "dash": 14.5, "dashFrames": 9, "run": 15.8, "accel": 1.6, "friction": 0.95, "airSpeed": 9.6, "airAccel": 0.74, "airFriction": 0.12, "gravity": 0.95, "fall": 13.6, "fastFall": 21.8, "jump": 285, "shortHop": 134, "airJump": 285, "airJumps": 1, "jumpsquat": 4},
+  "stats": {"weight": 79, "height": 116, "width": 42, "walk": 9.5, "dash": 14.5, "dashFrames": 9, "run": 15.8, "accel": 1.6, "friction": 0.95, "airSpeed": 9.6, "airAccel": 0.74, "airFriction": 0.12, "gravity": 0.95, "fall": 13.6, "fastFall": 21.8, "jump": 285, "shortHop": 134, "airJump": 285, "airJumps": 1, "jumpsquat": 4},
   "moves": {
     "jab": {"name": "Tick", "total": 16, "cancel": 14, "params": {"chain": 6}, "anim": {"clip": "thrust", "limb": "prop"}, "hits": [{"from": 3, "to": 4, "x": 66, "y": -72, "r": 18, "dmg": 2, "angle": 70, "kb": 3.2, "kbg": 0.55, "stun": 2.3, "fx": "slash"}]},
     "jab2": {"name": "Tock", "total": 17, "cancel": 15, "params": {"chain": 6}, "anim": {"clip": "swing", "limb": "prop"}, "hits": [{"from": 3, "to": 4, "x": 68, "y": -76, "r": 20, "dmg": 2, "angle": 70, "kb": 3.4, "kbg": 0.55, "stun": 2.3, "fx": "slash"}]},

@@ -14,7 +14,7 @@
 .head { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ── how to play ── */
-.howto { --sec: var(--howto); }
+.howto { --sec: var(--howto); container-type: inline-size; }
 .hbody { position: absolute; inset: 4.6rem 2rem calc(var(--foot) + 1rem); display: flex; gap: 1.4rem; touch-action: pan-y; }
 .hface { display: none; position: relative; width: 23rem; flex: none; border: .32rem solid var(--ink); box-shadow: .4rem .46rem 0 var(--ink); overflow: hidden; }
 .one .hface { display: block; }
@@ -23,6 +23,7 @@
 .hhead { font: 400 2.1rem/1.05 var(--shout); color: var(--ink); margin-bottom: .9rem; text-align: center; white-space: nowrap; }
 .hpanels { flex: 1; min-height: 0; display: flex; gap: 1.2rem; }
 .hpanel { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; background: var(--ink); border: .32rem solid var(--ink); box-shadow: .4rem .46rem 0 rgba(23, 17, 31, .3); }
+.hpanel.slim { flex: .72; }
 .hpanel .frame { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .rink { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .hpanel figcaption { background: var(--ink); color: #fff; font-size: 1.7rem; line-height: 1.12; font-weight: 700; text-align: center; padding: .55rem .6rem .5rem; min-height: 3rem; display: grid; place-items: center; text-wrap: balance; }
@@ -74,3 +75,5 @@
   .gk { padding: .16rem .3rem; font-size: 1.1rem; gap: .25rem; }
   .gk kbd { height: 1.7rem; min-width: 1.7rem; font-size: 1.1rem; }
 }
+/* Between two notches ten tabs fit only as pictures. */
+@container (max-width: 640px) { .touch .howto .btab.on .bt { display: none; } .touch .howto .btab.on { padding: 0 .3rem !important; } }

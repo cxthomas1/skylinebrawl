@@ -43,7 +43,7 @@ function hammer(p: Painter, d: DrawState, m: Mats): void {
 
 /** Digits as single strokes on a 6 by 10 grid. */
 const DIGIT: number[][][] = [
-  [[0, 0, 6, 0, 6, 10, 0, 10, 0, 0]], [[1, 2, 3.6, 0, 3.6, 10]], [[0, 1, 1, 0, 6, 0, 6, 4.6, 0, 10, 6, 10]], [[0, 0, 6, 0, 3, 4, 6, 6, 6, 10, 0, 10]], [[4.6, 10, 4.6, 0, 0, 6.6, 6.6, 6.6]],
+  [[0, 0, 6, 0, 6, 10, 0, 10, 0, 0]], [[0.8, 2.4, 3.2, 0, 3.2, 10], [0.4, 10, 6, 10]], [[0, 1, 1, 0, 6, 0, 6, 4.6, 0, 10, 6, 10]], [[0, 0, 6, 0, 3, 4, 6, 6, 6, 10, 0, 10]], [[4.6, 10, 4.6, 0, 0, 6.6, 6.6, 6.6]],
   [[6, 0, 0, 0, 0, 4.6, 6, 4.6, 6, 10, 0, 10]], [[5, 0, 0, 4, 0, 10, 6, 10, 6, 5, 0, 5]], [[0, 0, 6, 0, 2, 10]], [[0, 0, 6, 0, 6, 10, 0, 10, 0, 0], [0, 4.8, 6, 4.8]], [[6, 5, 0, 5, 0, 0, 6, 0, 6, 6, 1.4, 10]],
 ];
 /** `bid` writes that number instead of his usual seven. */
@@ -53,7 +53,7 @@ function paddle(p: Painter, x: number, y: number, a: number, m: Mats, bid = 0, f
     p.push(x, y, a, 1.55); p.tube([0, 8, 2, 0, -8, 2], m.wood, 1.6, 1.6);
     p.shape(s.paddle, m.lining, 2.6, 1.8); p.fill(s.paddleIn, '#fff6e2'); p.stroke(s.paddleIn, 1.2);
     const ds = String(Math.min(99, bid)), k = ds.length > 1 ? 0.92 : 1.3;
-    p.push(0, -19, 0, flip ? -k : k, k);
+    p.push(0, -19, -a, flip ? -k : k, k); // upright whatever the wrist does
     [...ds].forEach((c, i) => { for (const l of DIGIT[+c]) p.stroke(line(...l.map((v, q) => (q % 2 ? v - 5 : v - 3 + (i - (ds.length - 1) / 2) * 8.6))), 2.7); });
     p.pop(); p.pop(); return;
   }

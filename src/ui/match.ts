@@ -67,6 +67,8 @@ export function nextLevel(cfg: MatchConfig, w: World): number | null {
   const lv = cfg.players[c].cpu, n = Math.min(9, Math.max(1, lv + (w.winner === c ? -1 : w.fighters[me].stats.falls ? 1 : 2)));
   return n === lv ? null : n;
 }
+/** Nobody at the controls won: the results screen plays the other song. */
+export const outbid = (cfg: MatchConfig, winner: number): boolean => winner < 0 || (cfg.players[winner].device === 'cpu' && cfg.players.some((p) => p.device !== 'cpu'));
 /** The same match at another level, remembered for Quick Fight and fighter select. */
 export function rematchAt(ctx: Ctx, cfg: MatchConfig, level: number): void {
   const i = cfg.players.findIndex((p) => p.device === 'cpu');

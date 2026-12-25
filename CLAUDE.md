@@ -17,7 +17,10 @@ nouns (a fresnel lens, a tourbillon, a hammer price) are fine. The only third-pa
 | `npm run build:single` | As above, plus one self-contained `dist/skyline-brawl.html` (no server needed). |
 | `npm test` | Headless sim tests (vitest). Must pass before any change is called done. |
 | `npm run typecheck` | `tsc --noEmit`. |
-| `npm run balance -- 20 6` | CPU-vs-CPU matches for every pairing, headless (matches per pairing, CPU level). Prints win rates, KO percents, match length. Under 20 matches a single cell is mostly noise. |
+| `npm run balance -- 48 5,7 --seed=0` | CPU-vs-CPU matches for every pairing, headless (matches per pairing, levels). `--only=pairs,bots,ko` and `--of=fresnel,ballast` narrow it. Prints win rates with margins, KO percents, scripted beginners. Act on a pairing only when two seeds agree. |
+| `node tools/playtest.mjs [keyboard\|couch\|pad\|touch\|four]` | Plays whole matches in the real game with real key, pad and finger input. Run it before calling anything done. |
+| `node tools/ui-flow.mjs`, `node tools/ui-touch.mjs` | Walk every menu by mouse, keys, pad and touch. `UI_PORT` picks the port. |
+| `npx vite-node tools/audio-voices.ts`, `node tools/audio-render.mjs fight` | Check the synthesised voices by measurement, and render real CPU matches to WAV. |
 | `npm run deploy` | Builds and publishes to Cloudflare (needs your Cloudflare login). See `docs/DEPLOY.md`. |
 | `npm run shots` | Drives the real game in Chromium and writes screenshots to `.shots/`. Look at them after visual changes. |
 
@@ -28,13 +31,14 @@ conventions, feel and UI clarity; never its characters, names, logos, icons, art
 line and specifies every screen. Read it before any UI, HUD, camera or feel work.
 
 **Premise.** Gavel is selling the Port Meridian skyline, tower by tower. Tourbillon wants the city's minutes.
-A lighthouse keeper and a salvage diver object. The match countdown is an auction: *going once, going twice, BRAWL!*
+A lighthouse keeper and a salvage diver object. The match countdown is an auction: *going once, going twice, FIGHT!*
 
 **Rules.** Damage is a percent that only rises. The higher it is, the further you fly. Leave the blast zone and you
 lose a stock. 2 to 4 fighters, any mix of people and CPUs. **Stock** match
-(default 3 stocks, 7 minutes) or **Time** match (KOs minus falls). A level result goes to **FINAL BID**: one stock each at 300%.
+(default 3 stocks, 7 minutes) or **Time** match (KOs minus falls). A level result goes to **FINAL BID**: TIME!, a held breath, then one stock each at 300%.
 Training mode has a dummy.
-Two stages: **The Cornice** (three platforms) and **The Bare Roof** (the same roof, flat). CPU levels run 1 to 9, default 3.
+Two stages: **The Cornice** (three platforms) and **The Bare Roof** (the same roof, flat). CPU levels run 1 to 9. A newcomer starts at 1, and the results screen offers the
+next level up or down as a visible button: difficulty never changes behind the player's back.
 
 **Where it runs.** Any modern browser: desktop with keyboards or gamepads, phones and tablets with touch controls. It is a
 static site (no server), hosted on Cloudflare, and installable to a phone's home screen.
@@ -48,13 +52,15 @@ static site (no server), hosted on Cloudflare, and installable to a phone's home
 ### Roster
 | Fighter | Side | Archetype | Signature and its price |
 |---|---|---|---|
-| **FRESNEL** (Isolde Marrack), keeper of Skerry Nine | Hero | Zoner / setup | Turns light into solid panes. Panes have HP, expire, and only she passes through them. Her beam is weak until it goes through a pane. |
+| **FRESNEL** (Isolde Marrack), keeper of Skerry Nine | Hero | Zoner / setup | Turns light into solid panes. Panes have HP, expire, and only she passes through them. Her beam is weak until it goes through a pane, and every focused shot wears the pane: three and it breaks. |
 | **BALLAST** (Bram Okonjo), salvage diver | Hero | Heavy, mid-range | Swings an anchor chain. Huge reach and pull, but slow, and the chain has a blind spot up close. |
-| **TOURBILLON** (Odile Quarrell), clockmaker | Villain | Rushdown / trickster | Rewinds to where she was 1.5 s ago. Her ghost is always visible, so a good opponent waits at it. Lightest fighter. |
-| **GAVEL** (Sterling Prowse), auctioneer | Villain | Bait and punish | Buys the last special you used. You lose it for a while and he can use it. **You get paid**: the price goes into your ultimate meter. Recoveries are never for sale. |
+| **TOURBILLON** (Odile Quarrell), clockmaker | Villain | Rushdown / trickster | Rewinds to where she was 1.5 s ago. Her ghost is always visible, so a good opponent waits one step away from it. Lightest fighter. |
+| **GAVEL** (Sterling Prowse), auctioneer | Villain | Bait and punish | Buys the last special you used. You lose it for a while and he can use it, a quarter harder. **You get paid**: the price goes into your ultimate meter. Recoveries are never for sale. |
 
 Each fighter has: 3-hit jab, 3 tilts, dash attack, 3 chargeable heavies, 5 aerials, grab + 4 throws, ledge and
-get-up attacks, 4 specials, 1 ultimate.
+get-up attacks, 4 specials, 1 ultimate, a taunt, an entrance and a voice.
+**Combo grammar, the same for everyone:** down throw starts something at low and middle percent, up tilt leads to more, back air and
+heavies finish. A down throw must never guarantee a heavy at KO percent (`tests/combos.test.ts`).
 
 ### Specials and ultimates
 - **Fresnel** N *Pane* (place a wall; press again to shatter it into shards). S *Leading Light* (beam; passing through a
@@ -86,7 +92,11 @@ World unit = 1 px at zoom 1. y points **down**, origin is stage centre at floor 
 
 - **Movement** is tuned to the 2014 handheld reference at 1 of its units = 8.2 of ours: runs 11.6 to 15.8 px per tick, full hops 240 to 285,
   short hops about half that. Change these and you must re-check platform heights, up specials, camera limits and the CPU's reach.
-- **Air dodge**: neutral keeps your momentum and can be repeated but costs landing lag; aimed is a one-per-airtime burst.
+- **Short hop or full jump** is settled up to `input.hopGrace` ticks after take-off, so an ordinary tap (about a tenth of a second) is short.
+- **Air dodge**: neutral keeps your momentum and can be repeated but costs landing lag; aimed is a one-per-airtime burst that leaves you
+  helpless if it ends off the roof. Helpless fighters and up specials steer at `helplessDrift` of air speed.
+- **Being hit** gives back the up special and the air dodge, never a spent double jump. That is what makes edge-guarding work.
+- **Taunt** (`taunt` in `global.json`): cancels after `cancel` ticks; seen through to the end it pays a little meter. The free hit it offers is the price.
 - **Tech**: press Shield within `input.tech` ticks before you land. A second press within `input.techLock` ticks does not count, so mashing fails.
 - **Ultimate meter** fills about 0.8 times per stock. Target: ultimates land 15 to 30% of KOs (`npm run balance` prints it).
 - **KO credit** is lost once the victim has stood safely for `input.creditTicks`.
@@ -104,9 +114,10 @@ ai/cpu        → InputFrame ┴→ sim/step(world, inputs) → world + world.ev
   no `Date`, no imports from outside `sim/` and `data/`. State is plain data so it can be cloned (tests, future rollback).
 - **`src/data/`** JSON. `global.json` (physics, combat constants), `fighters/*.json` (stats + every move), `stages/*.json`.
 - **`src/render/`** Reads the world, never writes to it. Canvas 2D. `cel.ts` is the shared ink-and-shade toolkit.
-- **`src/audio/`** WebAudio synthesis only: no audio files.
+- **`src/audio/`** WebAudio synthesis only: no audio files. Entrance and goodbye timings come from `render/api.ts`, so sound follows the picture.
 - **`src/ai/`** Produces an `InputFrame` like any other player. The CPU never reads the human's current input: it sees the fight late
-  (26 ticks at level 1, 8 at level 9) and plans recoveries on a private copy of its own fighter run through the real sim.
+  (26 ticks at level 1, 8 at level 9) and plans recoveries on a private copy of its own fighter run through the real sim. How hard each level
+  is: `TIER` and `OFFSET` in `cpu.ts`. `sparring.ts` holds scripted beginners and one-idea players for tests and the balance tool; the game never uses them.
 - **`src/input/`** `devices.ts` turns keyboards, pads and touch into `InputFrame`s. `touch.ts` is the on-screen controls.
 - **`src/ui/`** Menus (DOM). `src/game.ts` owns the loop; `src/main.ts` boots.
 
@@ -119,7 +130,8 @@ ai/cpu        → InputFrame ┴→ sim/step(world, inputs) → world + world.ev
 
 ### Data schema (short form; types in `src/sim/types.ts`)
 `hits[]`: `from,to` active frames · `x,y,r` offset from feet facing right (`x2,y2` = where it ends up) · `dmg` · `angle`
-(0 forward, 90 up, 270 spike) · `kb,kbg` · `group` (each group hits a target once) · `every` (re-hit interval) · `fx`.
+(0 forward, 90 up, 270 spike) · `kb,kbg` · `group` (each group hits a target once) · `every` (re-hit interval) · `fx` · `stun` (hitstun multiplier) ·
+`link` (part of a multi-hit: no DI, later hits replace it) · `near` (blind spot: no hit closer than this).
 `total` = last frame of the move. `cancel` = first frame you can act early. `landLag`, `autoCancel` for aerials.
 
 ## Art style: "ink and gel"

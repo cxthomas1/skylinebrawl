@@ -35,7 +35,7 @@ export interface TrackDef {
 export type DrumPattern = Partial<Record<DrumId, string>>;
 export type DrumId =
   | 'kick' | 'snare' | 'hat' | 'open' | 'pedal' | 'ride' | 'crash' | 'rim' | 'snap' | 'shaker' | 'tamb'
-  | 'tomH' | 'tomM' | 'tomL' | 'congaH' | 'congaL' | 'clap' | 'brush';
+  | 'tomH' | 'tomM' | 'tomL' | 'congaH' | 'congaL' | 'clap' | 'brush' | 'knock';
 
 export interface Section {
   bars: number;

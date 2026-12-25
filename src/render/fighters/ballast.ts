@@ -107,8 +107,16 @@ function draw(p: Painter, d: DrawState, m: Mats): void {
   const behind = !d.bare && Math.cos(j.propA) < -0.25; // slung over the shoulder or wound up behind him
   if (behind) anchor(p, d, m);
   const knock = d.taunt >= 0; // his far fist comes down on the crown, so it goes in front
-  const farArm = () => { arm(p, j.shB, j.elB, j.haB, j.faB, m, true); hand(p, j.haB[0], j.haB[1], j.faB, 10.2, m.gloves, d.open.B && !knock); };
-  if (!knock) farArm();
+  // An arm reaching up passes behind the helmet: the grin is never covered.
+  const over = j.haF[1] < j.head[1] + 10 && Math.abs(j.haF[0] - j.head[0]) < 30;
+  const nearArm = () => {
+    if (!d.bare && !behind) anchor(p, d, m);
+    arm(p, j.shF, j.elF, j.haF, j.faF, m, false);
+    if (d.bare) hand(p, j.haF[0], j.haF[1], j.faF, 10.6, m.gloves, d.open.F);
+    else gripHand(p, j.haF[0], j.haF[1], j.propA, 10, m.gloves);
+  };
+  arm(p, j.shB, j.elB, j.haB, j.faB, m, true);
+  if (!knock) hand(p, j.haB[0], j.haB[1], j.faB, 10.2, m.gloves, d.open.B);
   leg(p, j.hpB, j.knB, j.anB, j.ftB, m);
   leg(p, j.hpF, j.knF, j.anF, j.ftF, m);
   const H = (x: number, y: number, k: 0 | 1 = 0) => at(j.hip, j.leanA, x, y, k), C = (x: number, y: number, k: 0 | 1 = 0) => at(j.ch, j.chestA, x, y, k);
@@ -137,12 +145,10 @@ function draw(p: Painter, d: DrawState, m: Mats): void {
   p.stroke(s.band, 1.4, m.metal.shade);
   for (const [x, y] of [[-17.5, 6.6], [-6.5, 11.4], [6.5, 11.8], [17.6, 6.6]] as const) p.shape(circle(x, y, 2.3), m.metal2, 0, 1.3, false);
   }); p.pop();
+  if (over) nearArm();
   p.push(j.head[0], j.head[1], j.headA, 1.06); p.rigid(`Bh${idOf(m)}${d.face}${d.blink}`, 44, () => head(p, d, m)); p.pop();
-  if (knock) { farArm(); clang(p, j.haB[0], j.haB[1] + 8, d.taunt >= 30 ? d.taunt - 30 : d.taunt - 18, m); }
-  if (!d.bare && !behind) anchor(p, d, m);
-  arm(p, j.shF, j.elF, j.haF, j.faF, m, false);
-  if (d.bare) hand(p, j.haF[0], j.haF[1], j.faF, 10.6, m.gloves, d.open.F);
-  else gripHand(p, j.haF[0], j.haF[1], j.propA, 10, m.gloves);
+  if (knock) { hand(p, j.haB[0], j.haB[1], j.faB, 10.6, m.gloves, false); clang(p, j.haB[0], j.haB[1] + 8, d.taunt >= 30 ? d.taunt - 30 : d.taunt - 18, m); }
+  if (!over) nearArm();
 }
 
 export const ballast: FighterArt = {
@@ -192,9 +198,10 @@ export const ballast: FighterArt = {
       const s = Math.min(1, t / 9), up = (a: number) => (t < a - 7 || t > a + 7 ? 0 : t < a - 1 ? Math.sin(((t - a + 7) / 6) * 1.57) : t < a ? 0.2 : 0), k = Math.max(up(18), up(30));
       const ring = t >= 30 ? t - 30 : t >= 18 ? t - 18 : 99, jolt = Math.exp(-ring * 0.22) * Math.cos(ring * 1.1);
       p[K.hFx] = 0.3 + 0.45 * s; p[K.hFy] = -0.12 - 0.35 * s; p[K.pa] = 142 - 232 * s; p[K.grip] = -0.25 * s; // anchor stood on the roof beside him
-      p[K.hBx] = 0.62 - 0.5 * s; p[K.hBy] = -0.3 + s * (1.42 + 0.42 * k); p[K.eB] = 1 - 1.9 * s;
+      p[K.hBx] = 0.62 - 0.5 * s; p[K.hBy] = -0.3 + s * (1.42 + 0.42 * k); p[K.eB] = 1;
       p[K.lean] = 3 - 5 * s; p[K.hy] = 0.97 - 0.03 * jolt; p[K.head] = -4 * s + 9 * jolt;
     },
+    helpless: { hF: [0.62, -0.1], pa: 40 },
     hold: { hF: [0.2, -0.1], pa: 150, grip: 0.12 },
     win: (p, t) => { // pumps the anchor overhead like a dumbbell, big laugh
       const u = Math.sin(t / 11), s = Math.min(1, t / 16);

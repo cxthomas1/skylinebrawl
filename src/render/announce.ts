@@ -16,6 +16,8 @@ interface Line { s: string; sub: string; at: number; phase: World['phase']; verd
 export interface Announcer {
   reset(): void;
   tick(world: World): void;
+  /** Something is being said, or about to be. */
+  readonly busy: boolean;
   /** low: the HUD is along the top, so everything said sits lower. */
   draw(ctx: Ctx, world: World, W: number, H: number, dt: number, low: boolean): void;
 }
@@ -116,7 +118,7 @@ export function createAnnouncer(portrait: DrawPortrait): Announcer {
       ctx.save(); ctx.translate(cx, cy + l.size * s * (bare ? 0.68 : lerp(0.98, 0.42, q))); ctx.rotate(tilt); ctx.font = `600 ${fs}px ${READ}`;
       const w = ctx.measureText(l.sub).width + 48 * s;
       slab(ctx, -w / 2, -fs * 0.72, w * p, fs * 1.36, 10 * s); ctx.fillStyle = CREAM; ctx.fill(); ctx.lineWidth = 6 * s; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke();
-      if (p > 0.9) text(ctx, l.sub, 4 * s, fs * 0.02, fs, INK, { font: READ, weight: 600, align: 'center', base: 'middle' });
+      ctx.clip(); text(ctx, l.sub, 4 * s, fs * 0.02, fs, INK, { font: READ, weight: 600, align: 'center', base: 'middle' });
       ctx.restore();
     }
   }
@@ -179,7 +181,7 @@ export function createAnnouncer(portrait: DrawPortrait): Announcer {
     return c;
   }
 
-  return { reset() { queue = []; age = 0; lastAge = 99; }, tick, draw };
+  return { reset() { queue = []; age = 0; lastAge = 99; }, get busy() { return queue.length > 0; }, tick, draw };
 }
 
 /** Two or three balanced lines for long titles. */

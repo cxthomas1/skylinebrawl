@@ -5,6 +5,8 @@
  * Deterministic: the same bank every run.
  */
 
+import type { FighterId } from '../sim/types';
+
 export const BANK_RATE = 44100;
 const SR = BANK_RATE;
 const TAU = Math.PI * 2;
@@ -455,6 +457,7 @@ const RECIPES = {
   cheer(): Buf { return crowd(2.2, 16, 59, 1); },
   /** Short intake: "ooh!" */
   gasp(): Buf { return crowd(0.85, 11, 60, 2); },
+  ...voices(),
 } satisfies Record<string, () => Buf>;
 
 export type BankId = keyof typeof RECIPES;
@@ -532,6 +535,97 @@ function crowd(sec: number, voices: number, seed: number, mood: 0 | 1 | 2): Buf 
   for (let i = 0; i < full.length; i++) { const k = i >> 1; full[i] = i & 1 ? (out[Math.min(k, n - 1)] + out[Math.min(k + 1, n - 1)]) / 2 : out[Math.min(k, n - 1)]; }
   filt(full, 'lp', 4200, 0.7);
   return finish(full, 0.95, 0.12);
+}
+
+// ───────────────────────────── voices ─────────────────────────────
+
+/** What a fighter can say. Nobody has words: these are grunts, yelps and calls. */
+export type Cry = 'effort' | 'effort2' | 'hurt' | 'hurt2' | 'cry' | 'win';
+/** The auctioneer: "going once", "going twice", "fight", "sold", "final bid", as rhythm and tune only. */
+export type Call = 'once' | 'twice' | 'fight' | 'sold' | 'final';
+export type VoiceId = `${FighterId}/${Cry}` | `bid/${Call}` | 'gavel/call';
+
+/** One syllable: when, how long, pitch from → to (bend < 1 moves early), vowel from → to (index into VOWELS). */
+interface Syl { at: number; len: number; f0: number; f1: number; bend?: number; v0: number; v1: number; g?: number; /** Runs into its neighbours instead of dying away. */ legato?: boolean; /** Seconds of breath before the voice starts, like an F or an H. */ puff?: number }
+/** size: length of the throat, < 1 = longer and darker. rough: how uneven the cords are. */
+interface Throat { size: number; rough: number; breath: number }
+
+/** One throat: a train of pulses and some breath through three moving formants, plus a little of the plain note for body. */
+function vox(sec: number, who: Throat, seed: number, syls: Syl[]): Buf {
+  const src = alloc(sec), out = alloc(sec);
+  const r = rng(seed);
+  const pitchAt = new Float32Array(Math.ceil(src.length / 32) + 1).fill(syls[0].f0);
+  const vowelAt = pitchAt.map(() => syls[0].v0), mixAt = pitchAt.map(() => 0), toAt = pitchAt.map(() => syls[0].v1);
+  let ph = 0.9, wob = 1, amp = 1;
+  for (const s of syls) {
+    const n0 = Math.floor(s.at * SR), n = Math.floor(s.len * SR), puff = Math.floor((s.puff ?? 0) * SR);
+    for (let i = 0; i < n && n0 + i < src.length; i++) {
+      const u = i / n, v = u ** (s.bend ?? 1);
+      const f = s.f0 * (s.f1 / s.f0) ** v * (1 + 0.012 * Math.sin((TAU * 5.7 * i) / SR));
+      const env = (s.g ?? 1) * (s.legato ? Math.min(1, 9 * u + 0.12, 4 * (1 - u) + 0.12) : Math.min(1, 14 * u) * (1 - u) ** 0.8);
+      if (i % 32 === 0 || i === n - 1) for (let k = (n0 + i) >> 5; k < pitchAt.length && (i === n - 1 || k === (n0 + i) >> 5); k++) { pitchAt[k] = f; vowelAt[k] = s.v0; toAt[k] = s.v1; mixAt[k] = u; }
+      const inc = (f * wob) / SR;
+      if (i >= puff) ph += inc;
+      if (ph >= 1) {
+        ph -= 1;
+        // Between two samples, or high voices would only hit whole-sample pitches and rasp.
+        const late = Math.min(1, ph / inc), a = env * amp * Math.sqrt(150 / f);
+        src[n0 + i] += a * (1 - late);
+        if (n0 + i > 0) src[n0 + i - 1] += a * late;
+        wob = 1 + (r() * 2 - 1) * who.rough * 0.45; amp = 1 - r() * who.rough * 5;
+      }
+      src[n0 + i] += (r() * 2 - 1) * env * (i < puff ? 0.1 : 0.06 * who.breath);
+    }
+  }
+  const LEVEL = [1, 0.75, 0.35, 0.55], Q = [6, 7, 8, 1];
+  for (let k = 0; k < 4; k++) {
+    let b0 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < src.length; i++) {
+      if (i % 32 === 0) {
+        const j = i >> 5;
+        const f = k === 3 ? pitchAt[j] : who.size * (VOWELS[vowelAt[j]][k] + (VOWELS[toAt[j]][k] - VOWELS[vowelAt[j]][k]) * mixAt[j]);
+        const w = (TAU * f) / SR, al = Math.sin(w) / (2 * Q[k]);
+        b0 = al / (1 + al); a1 = (-2 * Math.cos(w)) / (1 + al); a2 = (1 - al) / (1 + al);
+      }
+      const y = b0 * (src[i] - x2) - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = src[i]; y2 = y1; y1 = y;
+      // The fundamental fades out for high voices, whose first formant already carries it.
+      out[i] += y * LEVEL[k] * (k === 3 ? Math.min(1, 150 / pitchAt[i >> 5]) : 1);
+    }
+  }
+  let max = 1e-9;
+  for (const x of out) max = Math.max(max, Math.abs(x));
+  for (let i = 0; i < out.length; i++) out[i] /= max;
+  return finish(filt(drive(out, 2), 'lp', 6500, 0.7), 0.95, 0.04);
+}
+
+function voices(): Record<VoiceId, () => Buf> {
+  const CAST: Record<FighterId, Throat & { f: number }> = {
+    ballast: { f: 95, size: 0.88, rough: 0.05, breath: 1.2 }, gavel: { f: 130, size: 0.97, rough: 0.02, breath: 0.7 },
+    fresnel: { f: 190, size: 1.12, rough: 0.02, breath: 1.1 }, tourbillon: { f: 255, size: 1.18, rough: 0.015, breath: 0.6 },
+  };
+  const all = {} as Record<VoiceId, () => Buf>;
+  (Object.keys(CAST) as FighterId[]).forEach((id, i) => {
+    const c = CAST[id], seed = 200 + i * 10;
+    const one = (cry: Cry, k: number, len: number, a: number, b: number, bend: number, v0: number, v1: number, puff = 0): void => {
+      all[`${id}/${cry}`] = () => vox(len, c, seed + k, [{ at: 0, len, f0: c.f * a, f1: c.f * b, bend, v0, v1, puff }]);
+    };
+    one('effort', 0, 0.16, 1.15, 0.9, 1, 0, 1); one('effort2', 1, 0.19, 1.05, 0.86, 1, 1, 2, 0.02);
+    one('hurt', 2, 0.24, 1.5, 0.95, 0.6, 3, 0); one('hurt2', 3, 0.21, 1.38, 1.02, 0.7, 0, 1, 0.015);
+    one('cry', 4, 0.95, 2.1, 0.7, 1.3, 0, 4); one('win', 5, 0.5, 1, 1.35, 0.7, 1, 0, 0.02);
+  });
+  const BID: Throat = { size: 1.02, rough: 0.012, breath: 0.5 };
+  /** Evenly spaced syllables: [pitch from, to, vowel from, to]. The last one is held. */
+  const patter = (seed: number, gap: number, hold: number, list: [number, number, number, number][]): Buf =>
+    vox(gap * (list.length - 1) + hold, BID, seed, list.map(([f0, f1, v0, v1], i) => ({ at: i * gap, len: i === list.length - 1 ? hold : gap, f0, f1, v0, v1, legato: i < list.length - 1, g: i === list.length - 1 ? 1 : 0.85 })));
+  all['bid/once'] = () => patter(250, 0.09, 0.2, [[158, 165, 1, 2], [165, 168, 3, 3], [160, 122, 0, 1]]);
+  all['bid/twice'] = () => patter(251, 0.09, 0.22, [[158, 168, 1, 2], [168, 176, 3, 3], [182, 228, 0, 3]]);
+  all['bid/final'] = () => patter(252, 0.21, 0.36, [[178, 170, 0, 3], [160, 152, 2, 1], [146, 108, 3, 3]]);
+  all['bid/fight'] = () => vox(0.4, BID, 253, [{ at: 0, len: 0.4, f0: 220, f1: 150, bend: 1.4, v0: 0, v1: 3, puff: 0.045 }]);
+  all['bid/sold'] = () => vox(0.4, BID, 254, [{ at: 0, len: 0.4, f0: 196, f1: 112, bend: 0.8, v0: 1, v1: 4, puff: 0.03 }]);
+  // Gavel raising his own bid: two quick notes, the second one pleased with itself.
+  all['gavel/call'] = () => vox(0.38, CAST.gavel, 255, [{ at: 0, len: 0.12, f0: 138, f1: 150, v0: 1, v1: 3, legato: true, g: 0.8 }, { at: 0.13, len: 0.25, f0: 172, f1: 196, bend: 0.6, v0: 3, v1: 0 }]);
+  return all;
 }
 
 const cache = new Map<BankId, Buf>();

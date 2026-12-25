@@ -13,7 +13,7 @@ import { simpleScreen } from './simple';
 
 const ALL: FighterId[] = ['fresnel', 'ballast', 'tourbillon', 'gavel'];
 
-/** Every move of every fighter. Opens on the first of `chars`; a phone shows specials and attacks one at a time. */
+/** Every move of every fighter. Opens on the first of `chars`; specials and attacks take turns. */
 export function movesScreen(ctx: Ctx, chars: FighterId[], device: DeviceId): Screen {
   let at = Math.max(0, ALL.indexOf(chars[0]));
   let swipe: number | null = null;
@@ -38,7 +38,7 @@ export function movesScreen(ctx: Ctx, chars: FighterId[], device: DeviceId): Scr
   const tabs = bookTabs(ALL.map((c) => ({ id: c, t: FIGHTERS[c].name, char: c })), (id) => { const i = ALL.indexOf(id as FighterId); if (i !== at) { ctx.sound('move'); show(i); } }, { nav: false });
   const el = h('section.screen.movelist', null, paper(), header(ctx, 'Move list', () => ctx.pop(), tabs),
     h('div.mbody', null, h('div.mside', null, h('div.mpic', null, pic.el, name), h('div.mviews', null, views)), specials, attacks),
-    helper(ctx, [{ a: ['left', 'right'], t: 'Fighter' }, { a: ['back'], t: 'Back', onclick: () => { ctx.sound('back'); ctx.pop(); } }]));
+    helper(ctx, [{ a: ['left', 'right'], t: 'Fighter' }, { a: ['up', 'down'], t: 'Specials, attacks' }, { a: ['back'], t: 'Back', onclick: () => { ctx.sound('back'); ctx.pop(); } }]));
   el.addEventListener('pointerdown', (e) => { swipe = e.pointerType === 'touch' ? e.clientX : null; });
   el.addEventListener('pointerup', (e) => { const dx = swipe === null ? 0 : e.clientX - swipe; swipe = null; if (Math.abs(dx) > 50) { ctx.sound('move'); show(at + (dx < 0 ? 1 : -1)); } });
   show(at); view('specials');
@@ -47,7 +47,7 @@ export function movesScreen(ctx: Ctx, chars: FighterId[], device: DeviceId): Scr
     tick: (t) => pic.draw(t * 60, true),
     intercept: (ev) => {
       if (ev.action === 'left' || ev.action === 'right') { ctx.sound('move'); show(at + (ev.action === 'left' ? -1 : 1)); return true; }
-      if (ev.action === 'up' || ev.action === 'down') { if (views[0].offsetParent) { ctx.sound('move'); view(ev.action === 'up' ? 'specials' : 'attacks'); } return true; }
+      if (ev.action === 'up' || ev.action === 'down') { const v = ev.action === 'up' ? 'specials' : 'attacks'; if (v !== el.dataset.view) { ctx.sound('move'); view(v); } return true; }
       return ev.action === 'confirm';
     },
   });

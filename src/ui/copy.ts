@@ -69,6 +69,7 @@ export const GIMMICK: Record<FighterId, { head: string; does: string; beat: stri
 export function whyLost(s: Fighter['stats'], winner: FighterId): string {
   if (s.slips >= 2 || (s.slips && s.slips === s.falls)) return `You fell ${s.slips === 1 ? 'once' : s.slips === 2 ? 'twice' : s.slips + ' times'} with nobody pushing. {home} brings you home.`;
   if (!s.shields && s.taken > 150) return 'You never blocked. Hold {SHIELD} when they swing.';
-  if (s.dealt >= 200 && !s.kos) return `You did ${Math.round(s.dealt)}% but no KO. Past 100%, finish with {HEAVY}.`;
-  return `Next time: ${GIMMICK[winner].beat}`;
+  if (s.dealt >= 200 && !s.kos) return `You did ${Math.round(s.dealt)}% but no KO. Past 100%, finish with a heavy: {HEAVY}.`;
+  const tip = GIMMICK[winner].beat;
+  return `Next time: ${tip[0].toLowerCase()}${tip.slice(1)}`;
 }
