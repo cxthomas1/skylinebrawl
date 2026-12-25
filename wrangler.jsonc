@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers static assets: Cloudflare serves the dist/ folder, there is no server code.
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "skylinebrawl",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" },
+  // Gives you skylinebrawl.<your-subdomain>.workers.dev
+  "workers_dev": true
+}

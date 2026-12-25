@@ -1,0 +1,122 @@
+/* ── results: a lot ticket torn in two. Left half = the winner in their player colour, right half = everyone else. ── */
+.results { --sec: var(--gold); --cut: calc((100vw - var(--sl) - var(--sr)) * .4); }
+.results.draw { --pc: #7a62a8; --pd: #54307a; }
+.results > .r-bleed, .results > .r-ticket { position: absolute; }
+.results > .r-bleed { inset: calc(-1 * var(--st)) calc(-1 * var(--sr)) calc(-1 * var(--sb)) calc(-1 * var(--sl)); pointer-events: none; }
+/* Flat colour, a hard shade and a printed burst behind the pose. The stub that is torn off carries the same print. */
+.r-tk, .r-stub { background: repeating-conic-gradient(from 4deg at calc(var(--sl) + var(--cut) * .5) 40%, rgba(255, 255, 255, .17) 0 9deg, transparent 9deg 18deg), linear-gradient(152deg, var(--pc) 58%, var(--pd) 58.1%); }
+.r-tk .city { position: absolute; left: 0; width: 60%; bottom: var(--foot); height: 34%; }
+.r-tear { background: var(--ink); }
+.results .r-right { position: absolute; z-index: 0; left: calc(var(--cut) + 3.2rem); right: 2rem; top: 1.6rem; bottom: calc(var(--foot) + 1.6rem); display: flex; flex-direction: column; gap: 1.3rem; }
+
+/* the winner */
+.results .r-ticket { left: 0; top: 0; bottom: var(--foot); width: calc(var(--cut) - 1.4rem); container-type: inline-size; pointer-events: none; }
+.r-heroes { position: absolute; inset: 0 0 5rem; }
+.r-heroes > div { position: absolute; inset: 0; }
+.results .r-tag { position: absolute; background: var(--pc); color: #fff; font: 400 1.3rem/1 var(--shout); text-shadow: var(--inked); border: .26rem solid var(--ink); padding: .4rem .7rem .3rem; white-space: nowrap; }
+.r-ticket > .r-tag { left: 1.2rem; top: 1.2rem; font-size: 1.7rem; }
+.r-verdict { position: absolute; right: -.4rem; bottom: calc(100% + .7rem); transform: rotate(-6deg); z-index: 1; border: .5rem solid var(--red); background: var(--paper); color: var(--red); font: 400 3.5rem/1 var(--shout); padding: .8rem 1.1rem .5rem; box-shadow: .4rem .45rem 0 .3rem var(--ink), 0 0 0 .3rem var(--ink); white-space: nowrap; }
+.r-plate { position: absolute; left: 0; right: 0; bottom: 1rem; }
+.r-plate h2 { text-align: center; line-height: 0; }
+.r-plate .r-nm { --edge: 1rem; font-size: min(7rem, calc(91cqw / var(--em))); }
+.r-plate .r-sts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; margin: .9rem .6rem 0 1.4rem; }
+.r-plate .r-st { background: var(--paper); color: var(--ink); border: .26rem solid var(--ink); text-align: center; padding: .25rem 0 .2rem; font-size: 1.15rem; line-height: 1.1; }
+.r-plate .r-st b { display: block; font: 400 1.9rem/1 var(--shout); }
+.details .r-plate .r-sts { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } .details .r-plate .r-sts:has(:nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
+.r-plate .r-sts:has(.score) .r-st b { font-size: 1.55rem; }
+.results:not(.details) .more { display: none; }
+
+/* a draw: the finalists side by side under one big line */
+.draw .r-heroes { inset: 9rem 0 0 calc(-.8 * var(--sl)); }
+.draw .r-heroes > div { left: 0; right: 42%; }
+.draw .r-heroes > div:nth-child(2) { left: 42%; right: 0; top: 8%; }
+.draw .r-heroes.n3 > div, .draw .r-heroes.n4 > div { bottom: 46%; top: 0; }
+.draw .r-heroes.n3 > div:nth-child(n + 3), .draw .r-heroes.n4 > div:nth-child(n + 3) { top: 50%; bottom: 0; }
+.draw .r-heroes > div:nth-child(3) { right: 42%; } .draw .r-heroes.n3 > div:nth-child(3) { left: 21%; right: 21%; } .draw .r-heroes > div:nth-child(4) { left: 42%; right: 0; }
+.draw .r-verdict { right: auto; bottom: auto; left: 50%; top: 2.2rem; translate: -50% 0; transform: rotate(-5deg); font-size: 4rem; }
+
+/* what the winner says */
+.results blockquote { position: relative; background: #fff; color: var(--ink); border: .28rem solid var(--ink); box-shadow: .34rem .4rem 0 var(--ink); padding: .8rem 1.3rem .7rem; }
+.results:not(.draw) blockquote::before, .results:not(.draw) blockquote::after { content: ''; position: absolute; right: 100%; top: 1.1rem; border: solid transparent; border-width: .9rem 1.7rem .9rem 0; border-right-color: var(--ink); }
+.results:not(.draw) blockquote::after { right: calc(100% - .1rem); top: 1.42rem; border-width: .58rem 1.1rem .58rem 0; border-right-color: #fff; }
+.results blockquote p { font: 600 1.6rem/1.18 var(--read); }
+.results cite { position: absolute; right: .8rem; top: -1.1rem; font: 400 1rem/1 var(--shout); background: var(--gold); border: .22rem solid var(--ink); padding: .3rem .6rem .2rem; }
+
+/* 2nd, 3rd, 4th. The whole block is one button that opens the rest of the numbers. */
+.r-ranks { position: relative; flex: 1; min-height: 0; display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .9rem; }
+.r-col { position: relative; min-height: 0; display: flex; flex-direction: column; background: #fff; color: var(--ink); border: .3rem solid var(--ink); box-shadow: .34rem .4rem 0 var(--ink); container-type: inline-size; margin-top: calc(var(--k) * 1.5rem); }
+.draw .r-col { margin-top: 0; }
+.r-col .ownbox { position: relative; flex: 1; min-height: 0; overflow: hidden; border-bottom: .26rem solid var(--ink); }
+.r-col .r-nth { position: absolute; left: .7rem; top: .6rem; font-size: 3rem; --edge: .8rem; }
+.r-col .r-tag { left: 0; bottom: 0; border-width: .26rem .26rem 0 0; font-size: 1.05rem; }
+.r-col .r-info { padding: .75rem .8rem .7rem; }
+.r-col .r-nm { display: block; width: fit-content; margin: 0 auto; --edge: .6rem; font-size: min(2.3rem, calc(88cqw / var(--em))); margin-bottom: .5rem; }
+.r-ranks.n3 .r-nth, .r-ranks.n4 .r-nth { font-size: 2.5rem; }
+.r-col .r-st { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.35rem; line-height: 1.3; border-top: .14rem solid var(--paper2); }
+.r-col .r-st:first-child { border: 0; }
+.r-col .r-st b { font: 400 1.5rem/1.25 var(--shout); }
+.r-ranks.n4 .r-st { font-size: 1.2rem; } .r-ranks.n4 .r-st b { font-size: 1.2rem; } .r-ranks.n4 .r-info { padding: .7rem .6rem .6rem; }
+.r-col .score { background: var(--gold); margin: 0 -.4rem; padding: 0 .4rem; }
+/* One rival: a wide card, picture left, numbers right. */
+.r-ranks.n1 .r-col { flex-direction: row; }
+.r-ranks.n1 .ownbox { flex: 1.15; border-bottom: 0; border-right: .26rem solid var(--ink); }
+.r-ranks.n1 .r-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-evenly; padding: 1.2rem 1.4rem .8rem; }
+.r-ranks.n1 .r-nm { font-size: min(3.4rem, calc(43cqw / var(--em))); margin-bottom: 0; }
+.r-ranks.n1 .r-st { font-size: 2.1rem; line-height: 1.5; padding: .5rem 0; } .r-ranks.n1 .r-st b { font-size: 3.3rem; line-height: 1.1; }
+.details .r-ranks.n1 .r-st { font-size: 1.6rem; padding: 0; } .details .r-ranks.n1 .r-st b { font-size: 2rem; }
+.r-ranks.n1 .r-nth { font-size: 4.4rem; }
+/* A tab on the top edge of the last card. */
+.r-moretab { position: absolute; right: .7rem; top: -.95rem; background: var(--gold); color: var(--ink); border: .24rem solid var(--ink); font: 400 1.2rem/1 var(--shout); padding: .35rem .8rem .25rem; }
+.r-moretab::before { content: '+ '; } .details .r-moretab::before { content: '- '; }
+.results:not(.draw) .r-ranks.n2 .r-moretab { top: .55rem; } .results:not(.draw) .r-ranks.n3 .r-moretab { top: 1.35rem; }
+.r-ranks:focus .r-col { border-color: var(--ink); outline: .3rem solid var(--gold); }
+.r-ranks:focus .r-moretab { background: #fff; }
+.r-ranks:active { transform: translate(.1rem, .15rem); }
+
+.r-acts { display: flex; gap: 1.1rem; height: 6.2rem; margin-top: .6rem; }
+.r-acts .tile { height: 100%; flex: 1; --label: 1.35rem; }
+.r-acts .label { bottom: 50%; transform: translateY(50%); }
+.r-acts .a-re { flex: 1.75; --label: 2.9rem; --edge: .75rem; }
+
+/* ── the show: ticket lands, name slams, stamp, then a gavel tears the ticket in two. .done jumps to the end. ── */
+.r-mallet { position: absolute !important; width: 30rem; left: calc(var(--cut) - 3rem); top: 26%; transform-origin: 96% 50%; pointer-events: none; animation: r-mallet .56s .66s linear both; }
+@keyframes r-mallet { 0% { transform: rotate(62deg); opacity: 0; } 1% { opacity: 1; } 28% { transform: rotate(-9deg); } 40% { transform: rotate(-4deg); } 60% { transform: rotate(-6deg); opacity: 1; } 100% { transform: translateX(60vw) rotate(30deg); opacity: 0; } }
+.results.enter { animation: r-ticket .13s cubic-bezier(.3, 1.3, .5, 1); }
+@keyframes r-ticket { from { transform: scale(1.14); } }
+.r-stub { animation: r-stub .2s .82s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes r-stub { from { transform: none; } to { transform: translate(72vw, 12vh) rotate(9deg); } }
+.r-plate { animation: r-slamin .13s .2s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes r-slamin { from { transform: scale(1.7); opacity: 0; } }
+.r-verdict { animation: r-stampin .13s .39s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes r-stampin { from { transform: rotate(-14deg) scale(2.2); opacity: 0; } }
+.r-col { animation: r-colin .16s calc(.88s + var(--k) * .05s) cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes r-colin { from { transform: translateY(6rem); } }
+.results.done, .results.done .r-plate, .results.done .r-verdict, .results.done .r-col { animation: none; }
+.results.done .r-stub, .results.done .r-mallet, .still .results .r-stub, .still .results .r-mallet { display: none; }
+
+@media (max-height: 520px) {
+  .results .r-right { left: calc(var(--cut) + 2.3rem); right: 1rem; top: .8rem; bottom: calc(var(--foot) + .9rem); gap: .8rem; }
+  .r-heroes { bottom: 3.6rem; }
+  .r-ticket > .r-tag { left: .7rem; top: .7rem; font-size: 1.2rem; }
+  .r-verdict { font-size: 2.1rem; padding: .5rem .7rem .3rem; right: 0; bottom: calc(100% + 1.4rem); border-width: .32rem; }
+  .r-plate { bottom: .5rem; } .r-plate .r-nm { --edge: .7rem; font-size: min(4.6rem, calc(91cqw / var(--em))); }
+  .r-plate .r-sts { margin: .5rem .3rem 0 .6rem; gap: .3rem; } .r-plate .r-st { font-size: 1rem; padding: .12rem 0; border-width: .2rem; } .r-plate .r-st b { font-size: 1.3rem; }
+  .draw .r-heroes { inset: 5.5rem 0 0 calc(-.8 * var(--sl)); } .draw .r-verdict { font-size: 2.5rem; top: 1.2rem; right: auto; bottom: auto; }
+  .results blockquote { padding: .4rem .8rem .35rem; } .results blockquote p { font-size: 1.2rem; line-height: 1.12; }
+  .results:not(.draw) blockquote::before { top: .7rem; } .results:not(.draw) blockquote::after { top: 1.02rem; }
+  /* Left of the More tab, which hangs on the same edge. */
+  .results cite { top: auto; bottom: -1.5rem; right: 7rem; font-size: .85rem; z-index: 2; }
+  .r-plate .r-sts:has(.score) .r-st b { font-size: 1.1rem; }
+  .r-ranks { gap: .6rem; } .r-col { margin-top: calc(var(--k) * .6rem); border-width: .24rem; }
+  .r-col .r-info { padding: .4rem .5rem .3rem; } .r-col .r-nm { margin-bottom: .15rem; --edge: .45rem; font-size: min(1.6rem, calc(92cqw / var(--em))); }
+  .r-col .r-st { font-size: 1.1rem; line-height: 1.15; } .r-col .r-st b { font-size: 1.15rem; line-height: 1.15; }
+  .r-col .r-nth { font-size: 1.9rem; left: .4rem; top: .4rem; --edge: .55rem; } .r-col .r-tag { font-size: .85rem; padding: .25rem .4rem .15rem; }
+  .r-ranks.n1 .r-info { padding: .3rem .9rem; } .r-ranks.n1 .r-nm { font-size: min(2.4rem, calc(43cqw / var(--em))); } .r-ranks.n1 .r-st { font-size: 1.55rem; line-height: 1.3; padding: .2rem 0; } .r-ranks.n1 .r-st b { font-size: 2.2rem; line-height: 1.2; } .details .r-ranks.n1 .r-st { line-height: 1.1; } .details .r-ranks.n1 .r-st b { font-size: 1.4rem; line-height: 1.1; } .r-ranks.n1 .r-nth { font-size: 3rem; }
+  .r-ranks.n4 .r-info { padding: .3rem .3rem .2rem; } .r-ranks.n4 .r-st { font-size: .92rem; letter-spacing: -.02em; } .r-ranks.n4 .r-st b { font-size: .84rem; letter-spacing: 0; }
+  /* No room for both: the extra numbers take the picture's place. */
+  .details .r-ranks:not(.n1) .ownbox { flex: none; height: 2.9rem; } .details .r-ranks:not(.n1) .portrait { visibility: hidden; } .details .r-ranks:not(.n1) .r-info { flex: 1; } .details .r-ranks:not(.n1) .r-tag { left: auto; right: 0; bottom: 0; border-width: .2rem 0 0 .2rem; } .details .r-ranks:not(.n1) .r-st { line-height: 1.3; }
+  .details .r-ranks:is(.n3, .n4) .r-nth { font-size: 1.3rem; }
+  .r-moretab { top: -.7rem; font-size: .95rem; right: .5rem; } .results:not(.draw) .r-ranks.n2 .r-moretab { top: -.6rem; } .results:not(.draw) .r-ranks.n3 .r-moretab { top: -.35rem; }
+  .r-acts { height: max(var(--tap), 4.3rem); gap: .7rem; } .r-acts .tile { --label: 1.05rem; } .r-acts .a-re { --label: 1.9rem; --edge: .55rem; }
+  .r-mallet { width: 20rem; }
+}

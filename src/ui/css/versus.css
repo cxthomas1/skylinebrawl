@@ -1,0 +1,25 @@
+/* ── versus card ── one leaning panel per fighter, top to bottom, sliding in one after the other. */
+.versus { --sec: var(--brawl); background: var(--ink); box-shadow: 0 0 0 100vmax var(--ink); overflow: visible; }
+.vcards { position: absolute; inset: calc(-1 * var(--st)) calc(-1 * var(--sr)) calc(-1 * var(--sb)) calc(-1 * var(--sl)); padding: 0 var(--sr) 0 var(--sl); display: flex; overflow: hidden; }
+.vcard { position: relative; flex: 1 1 0; min-width: 0; container-type: inline-size; animation: vin .18s cubic-bezier(.2, .9, .3, 1) calc(.05s + var(--i) * .08s) both; }
+.vcard:nth-child(even) { --from: 110%; }
+@keyframes vin { from { transform: translateY(var(--from, -110%)); } }
+/* The lean is on the box; the figure inside stands straight. The outer panels run on past the edge of the screen. */
+.lean { position: absolute; inset: 0; transform: skewX(-7deg); overflow: hidden; background: var(--main); border: solid var(--ink); border-width: 0 .3rem; }
+.lean::before { content: ''; position: absolute; inset: 0; background: var(--accent); clip-path: polygon(0 64%, 100% 40%, 100% 100%, 0 100%); }
+.vcard:first-child .lean { left: -14rem; } .vcard:last-child .lean { right: -14rem; }
+/* The box is cut slanted, so the picture is wider than its share of the screen. */
+.vcard .fig { position: absolute; inset: 0 -7vh; transform: skewX(7deg); }
+.vcard:first-child .fig { left: calc(14rem - 7vh - var(--sl)); } .vcard:last-child .fig { right: calc(14rem - 7vh - var(--sr)); }
+.vtag { position: absolute; left: 50%; top: calc(var(--st) + 1.6rem); translate: calc(-50% + 4.5vh) 0; border: .3rem solid var(--ink); background: var(--pc); padding: .55rem 1rem .4rem; font-size: 1.9rem; --edge: .45rem; box-shadow: .3rem .34rem 0 var(--ink); transform: skewX(-7deg); }
+.vtag .outlined { transform: skewX(7deg); }
+.vname { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 7.2rem); text-align: center; translate: -4vh 0; }
+.vname .outlined { --edge: .2em; font-size: min(6rem, calc(90cqw / var(--em, 7))); }
+.ticket { position: absolute; left: 50%; bottom: 1.4rem; translate: -50% 0; display: flex; align-items: center; gap: 1.2rem; padding: .7rem 1.8rem; border: .3rem solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: .36rem .42rem 0 var(--ink); font-size: 2rem; --edge: .42rem; white-space: nowrap; }
+.ticket b { font: 400 1.3rem/1 var(--shout); }
+@media (max-height: 520px) {
+  .vtag { top: calc(var(--st) + .8rem); font-size: 1.4rem; --edge: .34rem; padding: .4rem .7rem .28rem; }
+  .vname { bottom: calc(var(--sb) + 4.6rem); } .vname .outlined { font-size: min(3.8rem, calc(90cqw / var(--em, 7))); }
+  .ticket { bottom: .7rem; padding: .4rem 1.2rem; font-size: 1.4rem; --edge: .32rem; } .ticket b { font-size: 1.05rem; }
+}
+.still .vcard { animation: none; }

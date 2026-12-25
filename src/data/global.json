@@ -1,0 +1,154 @@
+{
+  "launch": {
+    "drag": 0.42,
+    "stunPerLaunch": 1.6,
+    "minStun": 7,
+    "tumbleAt": 18,
+    "maxLaunch": 90,
+    "gravityScale": 0.62,
+    "fallScale": 0.62,
+    "diMax": 17,
+    "sdiStep": 13,
+    "sdiMax": 4,
+    "crouchCancel": 0.85,
+    "groundBounce": 0.8,
+    "wallBounce": 0.62,
+    "liftOff": 4.5,
+    "rush": 0.4,
+    "chargePenalty": 1.2
+  },
+  "hitstop": {
+    "base": 4.4,
+    "perDmg": 0.52,
+    "min": 3,
+    "max": 19,
+    "koBonus": 6
+  },
+  "input": {
+    "buffer": 10,
+    "coyote": 5,
+    "tech": 14,
+    "dropDelay": 4,
+    "dashThreshold": 0.75,
+    "tiltThreshold": 0.35,
+    "techLock": 30,
+    "runJumpCarry": 0.78,
+    "creditTicks": 90,
+    "hopGrace": 3
+  },
+  "shield": {
+    "max": 100,
+    "drain": 0.26,
+    "regen": 0.16,
+    "perDmg": 2.4,
+    "stunBase": 2,
+    "stunPerDmg": 0.6,
+    "push": 0.42,
+    "parry": 4,
+    "parryPunish": 16,
+    "drop": 7,
+    "breakStun": 250,
+    "breakPop": 13,
+    "afterBreak": 50
+  },
+  "dodge": {
+    "spot": {
+      "dur": 26,
+      "from": 2,
+      "to": 17
+    },
+    "roll": {
+      "dur": 29,
+      "from": 4,
+      "to": 16,
+      "dist": 240
+    },
+    "air": {
+      "dur": 34,
+      "from": 2,
+      "to": 21,
+      "speed": 15.5,
+      "drive": 14,
+      "land": 10,
+      "strand": 1
+    },
+    "airNeutral": {
+      "dur": 32,
+      "from": 3,
+      "to": 27,
+      "land": 18
+    }
+  },
+  "ledge": {
+    "reach": 40,
+    "above": 6,
+    "below": 78,
+    "invuln": 56,
+    "delay": 8,
+    "max": 330,
+    "grabs": 5,
+    "lock": 26,
+    "climb": 26,
+    "climbInv": 22,
+    "roll": 38,
+    "rollInv": 26,
+    "rollDist": 230,
+    "trumpPop": 7,
+    "invulnPct": 0.22,
+    "invulnAir": 0.1,
+    "invulnMin": 26,
+    "invulnMax": 70
+  },
+  "down": {
+    "min": 16,
+    "max": 95,
+    "getup": 22,
+    "getupInv": 17,
+    "roll": 32,
+    "rollInv": 20,
+    "rollDist": 190,
+    "tech": 22,
+    "techInv": 16,
+    "techRoll": 32,
+    "techRollInv": 20,
+    "techRollDist": 200
+  },
+  "grab": {
+    "base": 48,
+    "perDmg": 0.35,
+    "mash": 3.5,
+    "pummelEvery": 18,
+    "regrabLock": 70,
+    "releaseLag": 18
+  },
+  "meter": {
+    "dealt": 0.46,
+    "taken": 0.27
+  },
+  "stale": {
+    "queue": 9,
+    "perRepeat": 0.06,
+    "min": 0.6,
+    "kbShare": 0.3
+  },
+  "wallJump": {
+    "vx": 9.5,
+    "height": 200
+  },
+  "respawn": {
+    "delay": 55,
+    "hover": 240,
+    "invuln": 110
+  },
+  "landLag": 3,
+  "hardLand": 6,
+  "helplessLand": 16,
+  "ultFreeze": 54,
+  "helplessDrift": 0.65,
+  "taunt": {
+    "dur": 60,
+    "cancel": 20,
+    "cooldown": 120,
+    "meter": 4
+  }
+}

@@ -1,0 +1,57 @@
+/* ── move list: the fighter, five big specials, every attack in a grid ── */
+.movelist { --sec: var(--howto); touch-action: none; }
+.mbody { color: var(--ink); position: absolute; inset: 4.9rem 2rem calc(var(--foot) + 1.2rem); display: grid; grid-template-columns: 15rem 1fr 1.12fr; gap: 1.3rem; }
+.mside { min-height: 0; display: flex; flex-direction: column; gap: .7rem; }
+.mpic { position: relative; flex: 1; min-height: 0; overflow: hidden; border: .3rem solid var(--ink); box-shadow: .4rem .46rem 0 var(--ink); background: linear-gradient(118deg, var(--main) 58%, var(--accent) 58.3%); }
+.mpic .portrait { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mname { position: absolute; left: 0; right: 0; bottom: .7rem; text-align: center; font: 400 1.75rem/1 var(--shout); white-space: nowrap; }
+.mviews { display: none; }
+.mspecials { display: grid; grid-template-rows: repeat(5, minmax(min-content, 1fr)); gap: .7rem; min-height: 0; }
+.mcard { display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: center; gap: .3rem .8rem; padding: .3rem .9rem; background: #fff; border: .28rem solid var(--ink); border-left: 1rem solid var(--main); box-shadow: .3rem .34rem 0 var(--ink); min-height: 0; }
+.mcard b { font: 400 1.5rem/1 var(--shout); }
+.mcard p { grid-column: 1 / -1; font-size: 1.12rem; line-height: 1.1; font-weight: 600; }
+.mcard.ult { background: var(--gold); border-left-color: var(--red); }
+.mcard .in, .matk .in { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap; font-weight: 700; }
+.mcard kbd { height: 1.8rem; min-width: 1.8rem; box-shadow: none; }
+.mattacks { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+.mgrp h4 { font: 700 1.1rem/1 var(--read); padding: .22rem .6rem .26rem; background: var(--ink); color: #fff; width: max-content; }
+.mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .16rem; padding: .16rem; background: var(--ink); }
+.matk { background: #fff; padding: .22rem .4rem; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .12rem; min-height: 2.9rem; }
+/* No empty squares: five or two moves fill their rows. */
+.matk:first-child:nth-last-child(3n+2) { grid-column: span 2; }
+.matk b { font-size: 1.08rem; line-height: 1; font-weight: 700; }
+.matk .in { font-size: .95rem; }
+.matk kbd { height: 1.3rem; min-width: 1.3rem; font-size: .88rem; padding: 0 .28rem; box-shadow: none; border-width: .12rem; }
+
+@media (max-height: 520px) {
+  .mbody { inset: 3.3rem 1.2rem calc(var(--foot) + .8rem); grid-template-columns: 10.5rem 1fr; gap: .9rem; }
+  .touch .mbody { top: calc(var(--tap) + 1rem); }
+  .mname { font-size: 1.2rem; bottom: .4rem; }
+  .mviews { display: grid; gap: .4rem; }
+  .mview { min-height: 2.2rem; border: .22rem solid var(--ink) !important; background: #fff !important; color: var(--ink) !important; font: 700 1.25rem/1 var(--read) !important; text-align: center !important; }
+  .touch .mview { min-height: var(--tap); }
+  .mview.on { background: var(--gold) !important; }
+  [data-view='specials'] .mattacks, [data-view='attacks'] .mspecials { display: none; }
+  .mspecials { grid-template: repeat(3, 1fr) / 1fr 1fr; gap: .55rem; }
+  .mcard { padding: .1rem .5rem; gap: .12rem .5rem; border-left-width: .6rem; border-width: .2rem; }
+  .mcard.ult { grid-column: 1 / -1; }
+  .mcard b { font-size: 1.1rem; } .mcard p { font-size: 1.05rem; line-height: 1.06; } .mcard kbd { height: 1.4rem; min-width: 1.4rem; font-size: .9rem; }
+  .mattacks { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(22, 1fr); gap: 0 .6rem; }
+  .mgrp { display: flex; flex-direction: column; grid-column: 1; min-height: 0; } .mgrid { flex: 1; margin-bottom: .35rem; }
+  .mgrp:nth-child(1) { grid-row: 1 / 12; } .mgrp:nth-child(3) { grid-row: 12 / 23; }
+  .mgrp:nth-child(2) { grid-area: 1 / 2 / 7; } .mgrp:nth-child(4) { grid-area: 7 / 2 / 17; } .mgrp:nth-child(5) { grid-area: 17 / 2 / 23; }
+  .mgrp h4 { font-size: .92rem; padding: .12rem .4rem; }
+  .matk { min-height: 0; padding: .1rem .2rem; } .matk .in { gap: .08rem; letter-spacing: -.01em; } .matk b { font-size: .92rem; } .matk .in { font-size: .8rem; }
+  .matk kbd { height: 1.1rem; min-width: 1.1rem; font-size: .76rem; padding: 0 .18rem; }
+}
+
+/* ── the reminder at the start of a match: one strip per person, over the damage cards ── */
+.remind { position: absolute; left: 50%; bottom: calc(8.5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; justify-items: center; gap: .35rem; pointer-events: none; transition: opacity .18s; }
+.remind.out { opacity: 0; }
+.rstrip { display: flex; align-items: center; gap: .9rem; padding: .28rem .9rem .28rem .3rem; background: var(--ink); color: #fff; border: .2rem solid var(--ink); box-shadow: inset .5rem 0 0 var(--pc); padding-left: 1.1rem; white-space: nowrap; }
+.rstrip span { display: inline-flex; align-items: center; gap: .25rem; font-size: 1.15rem; font-weight: 600; }
+.rstrip strong { font: 400 1.15rem/1 var(--shout); color: var(--pc); }
+.rstrip kbd { box-shadow: none; height: 1.55rem; min-width: 1.55rem; font-size: 1rem; }
+.rstrip .cross { display: inline-flex; gap: .1rem; } .rstrip .cross b { display: contents; }
+@media (max-height: 520px) { .remind { bottom: 8rem; } .rstrip { gap: .55rem; } .rstrip span { font-size: .95rem; } .rstrip kbd { height: 1.25rem; min-width: 1.25rem; font-size: .82rem; } }
+@media (max-height: 520px) and (min-width: 800px) { .mcard b { font-size: 1.3rem; } .mcard p { font-size: 1.25rem; } .matk b { font-size: 1.12rem; } .matk .in { font-size: .95rem; } .matk kbd { height: 1.35rem; font-size: .9rem; } }

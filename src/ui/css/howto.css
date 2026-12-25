@@ -1,0 +1,76 @@
+/* ── picture tabs in the header (booktabs.ts), shared with options and the move list ── */
+.btabs { display: flex; align-items: center; gap: .5rem; margin-left: auto; height: 100%; padding-bottom: .3rem; }
+.btab { position: relative; display: flex !important; align-items: center; justify-content: center; gap: .5rem; min-width: 3.2rem; height: 3.1rem; padding: 0 .3rem !important; border: .22rem solid var(--ink) !important; background: rgba(23, 17, 31, .28) !important; --edge: .36rem; }
+.btab .bpic { width: 2.3rem; height: 2.3rem; }
+.btab .bt { display: none; font-size: 1.15rem; padding-right: .3rem; }
+.btab.on { background: var(--gold) !important; padding: 0 .6rem !important; }
+.btab.on .bt, .wide .btab .bt { display: block; }
+.btab:focus { box-shadow: 0 0 0 .2rem #fff, .2rem .36rem 0 .2rem var(--ink); }
+.btab:active { transform: translateY(.12rem) scale(.97); }
+.btab .headbox { margin: -.05rem -.2rem; }
+.btab.on .headbox { margin-left: -.5rem; }
+.headbox { position: relative; display: block; width: 2.66rem; height: 2.66rem; background: var(--main); overflow: hidden; }
+.headbox::before { content: ''; position: absolute; inset: 0; background: var(--accent); clip-path: polygon(0 62%, 100% 38%, 100% 100%, 0 100%); }
+.head { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ── how to play ── */
+.howto { --sec: var(--howto); }
+.hbody { position: absolute; inset: 4.6rem 2rem calc(var(--foot) + 1rem); display: flex; gap: 1.4rem; touch-action: pan-y; }
+.hface { display: none; position: relative; width: 23rem; flex: none; border: .32rem solid var(--ink); box-shadow: .4rem .46rem 0 var(--ink); overflow: hidden; }
+.one .hface { display: block; }
+.hname { position: absolute; left: 0; right: 0; bottom: 1rem; text-align: center; font-size: 2.6rem; }
+.hright { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hhead { font: 400 2.1rem/1.05 var(--shout); color: var(--ink); margin-bottom: .9rem; text-align: center; white-space: nowrap; }
+.hpanels { flex: 1; min-height: 0; display: flex; gap: 1.2rem; }
+.hpanel { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; background: var(--ink); border: .32rem solid var(--ink); box-shadow: .4rem .46rem 0 rgba(23, 17, 31, .3); }
+.hpanel .frame { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.rink { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hpanel figcaption { background: var(--ink); color: #fff; font-size: 1.7rem; line-height: 1.12; font-weight: 700; text-align: center; padding: .55rem .6rem .5rem; min-height: 3rem; display: grid; place-items: center; text-wrap: balance; }
+.htag { position: absolute; left: .7rem; top: .6rem; font-size: 2.2rem; font-weight: 400; }
+.one .htag { font-size: 1.8rem; }
+.hpanel.beat { background: var(--red); border-color: var(--ink); }
+.hpanel.beat figcaption { background: var(--red); }
+/* Prompts sit on the picture and press themselves in time with it. */
+.hkeys { position: absolute; left: .6rem; right: .6rem; top: .7rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.gk { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .5rem; background: #fff; border: .2rem solid var(--ink); box-shadow: .2rem .24rem 0 var(--ink); color: var(--ink); font-size: 1.3rem; }
+.gk.lit { background: var(--gold); transform: translate(.16rem, .2rem); box-shadow: none; }
+.gk kbd { height: 2.2rem; min-width: 2.2rem; font-size: 1.35rem; box-shadow: none; }
+.gk .arrow { width: 1.2rem; height: 1.2rem; }
+.gk .plus, .gk .word { font-style: normal; font-weight: 700; }
+.swipe { display: inline-flex; align-items: center; gap: .3rem; }
+.swipe > .arrow { width: 1.7rem; height: 1.7rem; color: var(--red); }
+.hmeter { height: 1.5rem; background: #3b2156; border-top: .26rem solid var(--ink); }
+.hmeter i { display: block; height: 100%; background: var(--red); transform-origin: 0 0; }
+.hmeter.full i { background: var(--gold); }
+/* A fighter's two clips lie across the page, words beside the picture. */
+.one .hpanels { flex-direction: column; }
+.one .hpanel { flex-direction: row; min-height: 0; }
+.one .hpanel figcaption { width: 15.5rem; min-height: 0; flex: none; padding: .6rem .9rem; border-left: .3rem solid var(--ink); font-size: 1.75rem; }
+
+@media (max-width: 1100px) and (min-height: 521px) { .howto .bar h2 { display: none; } }
+@media (max-height: 520px) {
+  .btabs { gap: .3rem; }
+  .btab { height: 2.4rem; min-width: 2.6rem; --edge: .3rem; }
+  .btab .bpic { width: 1.9rem; height: 1.9rem; }
+  .btab .bt { font-size: .95rem; }
+  .btab .headbox { width: 1.96rem; height: 1.96rem; }
+  .touch .btab { min-width: var(--tap); height: var(--tap); }
+  .howto .btab.on .headbox + .bt { display: none; }
+  .howto .btab.on .headbox { margin: -.05rem -.5rem; }
+  .touch .btab .bpic { width: 2.5rem; height: 2.5rem; }
+  .touch .btab .headbox { width: calc(var(--tap) - .44rem); height: calc(var(--tap) - .44rem); }
+  .howto .bar h2 { display: none; }
+  .hbody { inset: 3.4rem 1.2rem calc(var(--foot) + .7rem); gap: .9rem; }
+  .touch .hbody { top: calc(var(--tap) + 1rem); }
+  .hface { width: 14.5rem; }
+  .hname { font-size: 1.6rem; bottom: .7rem; }
+  .hhead { font-size: 1.35rem; margin-bottom: .45rem; }
+  .hpanels { gap: .7rem; }
+  .hpanel figcaption { font-size: 1.35rem; min-height: 2.1rem; padding: .3rem .4rem .25rem; }
+  .one .hpanel figcaption { width: 11rem; min-height: 0; padding: .3rem .6rem; font-size: 1.35rem; }
+  .htag { font-size: 1.6rem; left: .5rem; top: .4rem; }
+  .one .htag { font-size: 1.3rem; }
+  .hkeys { top: .4rem; gap: .4rem; }
+  .gk { padding: .16rem .3rem; font-size: 1.1rem; gap: .25rem; }
+  .gk kbd { height: 1.7rem; min-width: 1.7rem; font-size: 1.1rem; }
+}

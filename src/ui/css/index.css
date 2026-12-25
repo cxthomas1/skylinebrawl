@@ -1,0 +1,11 @@
+/* Every menu style, in order. One file per screen; shared things live in tokens and base. */
+@import './tokens.css';
+@import './base.css';
+@import './title-main.css';
+@import './select.css';
+@import './versus.css';
+@import './results.css';
+@import './pause.css';
+@import './options.css';
+@import './moves.css';
+@import './howto.css';

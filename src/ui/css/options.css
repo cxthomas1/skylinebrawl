@@ -1,0 +1,147 @@
+/* ── options: three pages, the controls on the left and what they do on the right ── */
+.options, .keys { --sec: var(--options); }
+.options .btabs { gap: .7rem; }
+.options .btab { height: 3.2rem; padding: 0 .8rem !important; }
+.obody, .kbody { position: absolute; inset: 5.2rem 2.2rem calc(var(--foot) + 1.4rem); }
+.opage { height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem; }
+.ofields { display: flex; flex-direction: column; gap: 1.4rem; justify-content: center; min-width: 0; }
+.ofields h3, .bside h3 { font: 400 1.5rem/1 var(--shout); color: var(--ink); }
+.obox { position: relative; min-width: 0; min-height: 0; border: .32rem solid var(--ink); box-shadow: .4rem .46rem 0 var(--ink); background: #fff; overflow: hidden; }
+.options .field { min-height: 4.6rem; font-size: 1.75rem; padding: .4rem 1.4rem; }
+.options .field .val { font-size: 1.5rem; min-width: 4.8rem; text-align: right; }
+.options .track { width: 15rem; height: 2.2rem; border-width: .26rem; background: #e9dfca; }
+/* Ten blocks, like a level meter. */
+.options .track::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - .2rem), var(--ink) calc(10% - .2rem) 10%); }
+.options .track i { background: var(--training); }
+.options .field:focus .track i { background: var(--red); }
+.options .toggle .sw { width: 5rem; height: 2.3rem; border-width: .26rem; }
+.options .toggle .sw i { width: 2.1rem; }
+.options .toggle[aria-checked='true'] .sw i { transform: translateX(2.38rem); }
+.options .toggle[aria-checked='true'] .sw { background: var(--howto); }
+.osound .field { min-height: 7.4rem; font-size: 2.3rem; }
+.osound .field .val { font-size: 1.9rem; min-width: 6rem; }
+.osound .track { width: 16rem; height: 3.2rem; }
+.osound .slab.row { align-self: flex-start; margin-top: .6rem; font-size: 1.6rem !important; padding: .9rem 1.5rem !important; }
+.hornbox { background: var(--quick); display: grid; place-items: center; }
+.hornbox::before { content: ''; position: absolute; inset: 0; background: var(--quick-d); clip-path: polygon(100% 20%, 100% 100%, 0 100%, 0 76%); }
+.horn { position: relative; width: 82%; }
+.horn .arcs g, .horn .mute { visibility: hidden; }
+.horn[data-lv='1'] .arcs g:nth-child(1), .horn[data-lv='2'] .arcs g:nth-child(-n+2), .horn[data-lv='3'] .arcs g, .horn[data-lv='0'] .mute { visibility: visible; }
+.horn.toot { animation: toot .16s ease-out; }
+@keyframes toot { 40% { transform: scale(1.05) rotate(-2deg); } }
+.still .horn.toot { animation: none; }
+
+.inks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: -.5rem; }
+.ink { display: grid !important; justify-items: center; gap: .4rem; padding: .8rem .4rem .6rem !important; border: .26rem solid var(--ink) !important; background: #fff !important; color: var(--ink) !important; font: 700 1.6rem/1 var(--read) !important; box-shadow: .3rem .34rem 0 var(--ink); }
+.ink .inkpic { width: 6.6rem; }
+.ink.on { background: var(--gold) !important; }
+.ink:focus, .odev:focus, .bind:focus { transform: translate(-.1rem, -.18rem); box-shadow: inset 0 0 0 .22rem #fff, .42rem .52rem 0 var(--ink); }
+.ink:active, .odev:active { transform: translate(.18rem, .2rem); box-shadow: .08rem .08rem 0 var(--ink); }
+
+/* Controls: devices on top, its picture, the practice window, settings below. */
+.ocontrols { grid-template: auto 1fr auto / 1.9fr 1fr; gap: 1rem 1.4rem; }
+.odevs { grid-column: 1 / -1; display: flex; gap: .9rem; }
+.odev { padding: .5rem 1.6rem !important; min-height: 2.7rem; border: .26rem solid var(--ink) !important; background: #fff !important; color: var(--ink) !important; font: 700 1.5rem/1 var(--read) !important; text-align: center !important; box-shadow: .26rem .3rem 0 var(--ink); }
+.odev.on { background: var(--gold) !important; }
+.opic { container-type: inline-size; display: grid; place-items: center; background: #d9d3e6; }
+.orow { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.2rem; }
+.orow .field { width: auto; flex: none; min-height: 3.4rem; font-size: 1.4rem; padding: .3rem 1.1rem; }
+.orow .field .val { display: none; }
+.orow .slab { flex: none; }
+.onote { flex: 1; font-size: 1.5rem; line-height: 1.15; color: var(--ink); font-weight: 600; }
+.onote b { color: var(--red); font-weight: 700; }
+.try { background: var(--howto); color: #fff !important; text-shadow: var(--inked); --inked: .1rem .1rem 0 var(--ink), -.1rem .1rem 0 var(--ink), .1rem -.1rem 0 var(--ink), -.1rem -.1rem 0 var(--ink), 0 .2rem 0 var(--ink); }
+.stop { position: absolute; left: 50%; top: .7rem; transform: translateX(-50%); padding: .25rem .9rem; background: var(--ink); color: #fff; font-size: 1.4rem; font-weight: 700; white-space: nowrap; display: none; }
+.trying .stop { display: block; }
+.trying .oview { border-color: var(--red); box-shadow: 0 0 0 .3rem var(--ink), 0 0 0 .7rem var(--gold); }
+.trying .orow, .trying .odevs { opacity: .35; }
+
+/* keyboard */
+.kbpic { --u: calc((100cqw - 3.9rem) / 15); padding: .3rem; display: grid; gap: .22rem; }
+.kr { display: flex; gap: .22rem; }
+.kk { position: relative; width: calc(var(--w, 1) * var(--u) + (var(--w, 1) - 1) * .22rem); height: 3.6rem; border: .16rem solid var(--ink); border-radius: .4rem; background: #fff; color: #8a8399; display: flex; flex-direction: column; justify-content: space-between; padding: .15rem .1rem .2rem; text-align: center; line-height: 1; }
+.kk.none { visibility: hidden; }
+.kk b { font-size: 1.05rem; font-weight: 700; }
+.kk i { font-style: normal; font-weight: 700; font-size: .86rem; letter-spacing: -.02em; }
+.kk.use { background: var(--pc); color: var(--ink); }
+.kk.use b { color: #fff; font-size: 1.25rem; text-shadow: .08rem .08rem 0 var(--ink), -.08rem .08rem 0 var(--ink), .08rem -.08rem 0 var(--ink), -.08rem -.08rem 0 var(--ink); }
+.kk.lit { background: var(--gold); transform: translateY(.16rem) scale(1.06); z-index: 1; }
+.kx { display: flex; flex-wrap: wrap; gap: .22rem .3rem; margin-top: .3rem; }
+.kx .kk { width: auto; height: auto; flex-direction: row; gap: .35rem; align-items: center; padding: .16rem .4rem; }
+.kx .kk b { font-size: 1rem; }
+
+/* gamepad */
+.padpic { position: relative; width: min(100%, 48rem); aspect-ratio: 600 / 270; }
+.padart { position: absolute; inset: 0; }
+.padcall { position: absolute; transform: translateY(-50%); display: flex; align-items: center; gap: .4rem; font-size: 1.45rem; color: var(--ink); padding: .1rem .4rem; background: #fff; border: .2rem solid var(--ink); white-space: nowrap; }
+.padcall.l { right: 78.4%; } .padcall.r { left: 78.4%; }
+.padcall b { font-weight: 700; }
+.padcall kbd { box-shadow: none; height: 1.6rem; min-width: 1.6rem; }
+.padcall.lit { background: var(--gold); }
+.padart [data-a].lit { fill: #ffc233; transform: scale(1.12); transform-box: fill-box; transform-origin: center; }
+
+/* touch */
+.touchpic { width: 100%; height: 100%; display: grid; place-items: center; touch-action: none; padding: .4rem; }
+.phonepic { position: absolute; inset: .5rem; }
+.phonepic .tb.lit circle { fill: #fff; stroke-width: 11; }
+
+/* change keys */
+.kbody { display: grid; grid-template-rows: auto 1fr auto; gap: 1rem; }
+.keys .kk { height: 2.85rem; padding-bottom: .12rem; }
+.keys .kr .kk i { font-size: 1rem; }
+.keys .kx .kk { height: auto; }
+.keys .kbpic { --u: min(4.2rem, (100cqw - 3.9rem) / 15); }
+.bsides { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; min-height: 0; }
+.bside { border: .3rem solid var(--ink); background: var(--pc); padding: .7rem .8rem; display: flex; flex-direction: column; gap: .4rem; min-height: 0; }
+.bside h3 { --edge: .36rem; font-size: 1.25rem; }
+.binds { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem .5rem; }
+.bind { display: flex !important; justify-content: space-between; align-items: center; gap: .3rem; min-width: 0; min-height: 2.1rem; padding: 0 .5rem !important; background: #fff !important; color: var(--ink) !important; border: .2rem solid var(--ink) !important; font-size: 1.2rem !important; font-weight: 700 !important; }
+.bind:focus { background: var(--gold) !important; }
+.bind.listening { background: var(--ink) !important; color: #fff !important; }
+.bind.changed { background: #ffd0b8 !important; }
+.bind .caps { display: flex; gap: .2rem; }
+.bind kbd { box-shadow: none; height: 1.55rem; min-width: 1.55rem; padding: 0 .3rem; font-size: 1rem; }
+.bind em { font-style: normal; white-space: nowrap; }
+.touch .bind { min-height: var(--tap); }
+
+@media (max-height: 520px) {
+  .obody, .kbody { inset: 3.4rem 1.2rem calc(var(--foot) + .8rem); }
+  .touch .obody, .touch .kbody { top: calc(var(--tap) + 1.1rem); }
+  .options .btabs { gap: .4rem; }
+  .options .btab { height: 2.4rem; padding: 0 .5rem !important; }
+  .touch.sb-ui .options .btab { height: var(--tap); }
+  .touch .options .btab .bt { font-size: .95rem; }
+  .opage { gap: 1rem; }
+  .ofields { gap: .6rem; justify-content: space-evenly; }
+  .ofields h3 { font-size: 1.1rem; }
+  .options .field { min-height: 3.1rem; font-size: 1.35rem; padding: .2rem .8rem; }
+  .touch .options .field { min-height: var(--tap); }
+  .options .field .val { font-size: 1.1rem; min-width: 3.4rem; }
+  .options .track { width: 9rem; height: 1.6rem; }
+  .osound .field { min-height: 4.8rem; font-size: 1.6rem; } .osound .field .val { font-size: 1.25rem; min-width: 3.9rem; } .osound .track { width: 9.5rem; height: 2.2rem; }
+  .osound .slab.row { margin-top: 0; font-size: 1.25rem !important; padding: .55rem 1rem !important; }
+  .options .toggle .sw { width: 4rem; height: 1.8rem; } .options .toggle .sw i { width: 1.6rem; } .options .toggle[aria-checked='true'] .sw i { transform: translateX(1.88rem); }
+  .inks { gap: .5rem; margin-top: -.2rem; }
+  .ink { font-size: 1.2rem !important; padding: .35rem .2rem .3rem !important; gap: .15rem; }
+  .ink .inkpic { width: 3.6rem; }
+  .ocontrols { gap: .6rem .9rem; }
+  .odevs { position: absolute; right: 0; bottom: 0; gap: .4rem; }
+  .odev { font-size: 1.15rem !important; padding: .2rem .8rem !important; min-height: 2.2rem; }
+  .touch .odev { min-height: var(--tap); }
+  .ocontrols { grid-template: 1fr auto / 1.9fr 1fr; }
+  .orow { gap: .7rem; min-height: 2.4rem; padding-right: 17rem; }
+  .touch .orow { min-height: var(--tap); }
+  .orow .field, .touch .orow .field { font-size: 1.1rem; min-height: 2.3rem; }
+  .touch .orow .field { min-height: var(--tap); }
+  .onote { font-size: 1.15rem; }
+  .kbpic { padding: .3rem; }
+  .kk, .keys .kk { height: 2.7rem; } .kk i { font-size: .76rem; } .kk b, .kk.use b { font-size: .85rem; } .kx { display: none; }
+  .padcall { font-size: 1.05rem; padding: 0 .25rem; } .padcall kbd { height: 1.3rem; min-width: 1.3rem; font-size: .9rem; }
+  .keys .opic { display: none; }
+  .kbody { grid-template-rows: 1fr auto; gap: .6rem; }
+  .bsides { gap: .8rem; }
+  .bind { font-size: 1.02rem !important; min-height: 2.2rem; padding: 0 .35rem !important; }
+  .bind kbd { height: 1.3rem; min-width: 1.3rem; font-size: .85rem; padding: 0 .2rem; }
+  .bside { padding: .4rem .5rem; gap: .3rem; } .bside h3 { font-size: 1.05rem; }
+}
+@media (max-height: 520px) and (min-width: 800px) { .kr .kk i { font-size: .95rem; } }
