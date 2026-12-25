@@ -178,8 +178,9 @@ export class Rink {
       if (f.state === 'shield' || f.state === 'shieldstun') this.shield(g, f.id);
     }
     this.ents.front(g, scene);
-    fx.drawFront(g, w, pos, this.cam.l, this.cam.r);
+    fx.drawFront(g, w, pos);
     this.ents.veil(g, scene);
+    fx.drawWords(g, this.cam.l, this.cam.r, this.cam.t);
     for (const i of clip.percent ?? []) {
       const f = w.fighters[i];
       if (f.state === 'dead') continue;

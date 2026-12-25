@@ -35,7 +35,7 @@ export function createFighter(w: World, id: number, p: PlayerSetup): Fighter {
 
 export function createWorld(players: PlayerSetup[], rules: MatchRules, seed = 1, stage = 'cornice'): World {
   const w: World = {
-    frame: 0, sudden: false, phase: rules.training ? 'fight' : 'intro', phaseFrame: 0, clock: rules.time > 0 ? rules.time * 60 : -1, rules, stage: STAGES[stage],
+    frame: 0, sudden: false, tied: [], phase: rules.training ? 'fight' : 'intro', phaseFrame: 0, clock: rules.time > 0 ? rules.time * 60 : -1, rules, stage: STAGES[stage],
     fighters: [], entities: [], events: [], timestop: null, cinematic: null, rng: seed | 0, nextId: 1, winner: -1,
   };
   w.fighters = players.map((p, i) => createFighter(w, i, p));
@@ -135,6 +135,8 @@ const SUDDEN_PERCENT = 300, SUDDEN_TIME = 25 * 60;
 function rules(w: World): void {
   if (w.rules.training) return;
   const alive = w.fighters.filter((f) => f.stocks > 0);
+  // Everybody left fell on the same tick: nobody won that, so they settle it. A second time, in FINAL BID itself, is a tie.
+  if (!alive.length && !w.sudden) { level(w, w.events.flatMap((e) => (e.t === 'ko' ? [e.f] : [])), true); return; }
   if (alive.length <= 1) { finish(w, alive[0]?.id ?? -2, w.sudden ? 'time' : 'stocks'); return; }
   if (w.clock < 0) return;
   if (w.clock > 0) w.clock--;
@@ -147,7 +149,11 @@ function rules(w: World): void {
   }
   const tied = leaders(w);
   if (tied.length === 1) finish(w, tied[0], 'time');
-  else { w.phase = 'time'; w.phaseFrame = 0; emit(w, { t: 'timeup' }); }
+  else level(w, tied, false);
+}
+function level(w: World, tied: number[], double: boolean): void {
+  w.tied = tied; w.phase = 'time'; w.phaseFrame = 0;
+  emit(w, double ? { t: 'timeup', double } : { t: 'timeup' });
 }
 function leaders(w: World): number[] {
   const alive = w.fighters.filter((f) => f.stocks > 0), value = w.rules.timed ? score : (f: Fighter) => f.stocks;
@@ -156,13 +162,13 @@ function leaders(w: World): number[] {
 }
 /** A level match is settled by a fight, not by arithmetic. */
 function suddenDeath(w: World): void {
-  const ids = leaders(w);
+  const ids = w.tied;
   w.sudden = true; w.entities = []; w.timestop = null; w.cinematic = null; w.clock = SUDDEN_TIME;
   w.fighters = w.fighters.map((old) => {
     const f = createFighter(w, old.id, { char: old.char, palette: old.palette, cpu: old.cpu });
     f.stats = old.stats;
     const seat = ids.indexOf(old.id), at = w.stage.spawns[seat];
-    if (seat >= 0) { f.stocks = 1; f.damage = SUDDEN_PERCENT; f.x = f.px = at.x; f.y = f.py = at.y; f.facing = at.x < 0 ? 1 : -1; } else { f.stocks = 0; setState(f, 'dead'); f.grounded = false; }
+    if (seat >= 0) { f.stocks = 1; f.damage = SUDDEN_PERCENT; f.x = f.px = at.x; f.y = f.py = at.y; f.facing = at.x < 0 ? 1 : -1; } else { f.stocks = 0; setState(f, 'dead'); f.grounded = false; if (old.stocks <= 0) f.sf = old.sf; } // how long they have been out decides third and fourth
     return f;
   });
   w.phase = 'intro'; w.phaseFrame = INTRO - SUDDEN_COUNT;

@@ -469,7 +469,7 @@ export function selectScreen(ctx: Ctx, mode: Exclude<Mode, 'demo'>): Screen {
     band.classList.toggle('open', r);
     band.className = band.className.replace(/ ?is-\w+/g, '') + ` is-${owner(slow[0] ?? seats[0])}`;
     ribbon.tabIndex = -1; ribbon.inert = !r;
-    goKey.replaceChildren(...(touch ? [h('b', null, 'Tap')] : [menuGlyph(ctx.devices, last.dev ?? ctx.device, 'confirm', people().length > 1)]));
+    goKey.replaceChildren(...(touch ? [] : [menuGlyph(ctx.devices, last.dev ?? ctx.device, 'confirm', people().length > 1)]), ...(touch || !training ? [h('b', null, touch ? (training ? 'Tap' : 'Tap to fight') : 'Fight')] : []));
     footer(r);
   }
 

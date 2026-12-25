@@ -5,6 +5,7 @@ import { FIGHTERS, STAGES } from '../src/data';
 import { startMove } from '../src/sim/fighter';
 import { Btn, FIGHTER_IDS, NO_INPUT, type Fighter, type FighterId, type InputFrame, type World } from '../src/sim/types';
 import { createWorld, step } from '../src/sim/world';
+import { standings } from '../src/ui/screens/results';
 
 const make = (chars: FighterId[], o: { stocks?: number; time?: number; timed?: boolean; stage?: string } = {}) =>
   createWorld(chars.map((char) => ({ char })), { stocks: o.stocks ?? 3, time: o.time ?? 420, timed: o.timed, training: false }, 7, o.stage ?? 'cornice');
@@ -153,6 +154,30 @@ describe('fixes from review', () => {
       startMove(w, p, 'dspecial');
       const land = run(w, 60).filter((e) => e.t === 'hit' && e.to === 1);
       expect(land.length, `gap ${gap}`).toBeLessThanOrEqual(2); // the falling body, then one burst or wave
+    }
+  });
+
+  test('FINAL BID remembers who went out first, so third and fourth place are right', () => {
+    const w = make(['gavel', 'ballast', 'fresnel', 'tourbillon'], { stocks: 1 }); run(w, 130);
+    w.fighters[0].stats.dealt = 900; out(w, w.fighters[0]); run(w, 120); out(w, w.fighters[1]); run(w, 60);
+    for (const f of w.fighters.slice(2)) { f.state = 'air'; f.grounded = false; f.y = -200; f.x = w.stage.blast.left - 50; }
+    run(w, 200); expect(w.sudden).toBe(true); out(w, w.fighters[3]);
+    expect([w.phase, w.winner]).toEqual(['end', 2]);
+    expect(standings(w).map((p) => [p.id, p.rank])).toEqual([[2, 1], [3, 2], [1, 3], [0, 4]]);
+  });
+
+  test('two last stocks lost on the same tick go to FINAL BID between those two', () => {
+    for (const chars of [['gavel', 'ballast'], ['gavel', 'ballast', 'fresnel']] as FighterId[][]) {
+      const w = make(chars, { stocks: 1 }); run(w, 130);
+      if (w.fighters[2]) { out(w, w.fighters[2]); expect(w.phase).toBe('fight'); }
+      for (const f of w.fighters.slice(0, 2)) { f.state = 'air'; f.grounded = false; f.y = -200; f.x = f.id ? w.stage.blast.right + 50 : w.stage.blast.left - 50; }
+      const seen = run(w, 1); expect(seen.some((e) => e.t === 'timeup' && e.double)).toBe(true); expect(w.phase).toBe('time');
+      const later = run(w, 70).find((e) => e.t === 'sudden'); expect(later && later.t === 'sudden' && later.ids).toEqual([0, 1]);
+      expect(w.fighters.map((f) => f.stocks)).toEqual([1, 1, 0].slice(0, chars.length));
+      // Only a second double KO, inside FINAL BID, is a real tie.
+      run(w, 100); expect(w.phase).toBe('fight');
+      for (const f of w.fighters.slice(0, 2)) { f.state = 'air'; f.grounded = false; f.invuln = 0; f.y = -200; f.x = f.id ? w.stage.blast.right + 50 : w.stage.blast.left - 50; }
+      run(w, 1); expect([w.phase, w.winner]).toEqual(['end', -2]);
     }
   });
 });

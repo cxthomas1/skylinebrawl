@@ -38,7 +38,7 @@ export function mockFighter(char: FighterId, id = 0, palette = 0): Fighter {
   };
 }
 export function mockWorld(f: Fighter[]): World {
-  return { sudden: false, frame: 0, phase: 'fight', phaseFrame: 0, clock: -1, rules: { stocks: 3, time: 0, training: true }, stage: STAGES.cornice, fighters: f, entities: [], events: [], timestop: null, cinematic: null, rng: 1, nextId: 1, winner: -1 };
+  return { sudden: false, tied: [], frame: 0, phase: 'fight', phaseFrame: 0, clock: -1, rules: { stocks: 3, time: 0, training: true }, stage: STAGES.cornice, fighters: f, entities: [], events: [], timestop: null, cinematic: null, rng: 1, nextId: 1, winner: -1 };
 }
 
 /** Run a script of per-tick changes and return the view at the end, at the origin. */

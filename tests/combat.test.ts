@@ -452,6 +452,27 @@ describe('Gavel specials', () => {
   test('Rising Bid lands all three hits on a foe standing next to him', () => {
     for (const b of FIGHTER_IDS) { const { w, p } = duel('gavel', b, 40); startMove(w, p, 'uspecial'); expect(hits(run(w, 60)), b).toHaveLength(3); }
   });
+  it('every hit of a bought move is a quarter harder, echoes and landings too', () => {
+    for (const v of ['tourbillon', 'fresnel', 'ballast'] as const) for (const slot of ['nspecial', 'sspecial', 'dspecial'] as const) {
+      let met = 0;
+      for (const gap of [40, 90, 170]) {
+        // The target is put back every tick, so both versions meet it in the same place.
+        const hits = (c: FighterId) => {
+          const { w, p, q } = duel(c, 'gavel', 70), out: Ev<'hit'>[] = [];
+          if (c === 'gavel') p.owned = { from: v, slot, uses: 1, until: w.frame + 600 };
+          run(w, 80, press(c === 'gavel' ? N : { ...N, x: slot === 'sspecial' ? 1 : 0, y: slot === 'dspecial' ? 1 : 0 }), () => {
+            for (const e of w.events) if (e.t === 'hit' && e.by === p.id) out.push(e);
+            q.x = q.px = gap; q.y = q.py = 0; q.vx = q.vy = q.kx = q.ky = 0; q.damage = 0; q.invuln = 0; q.hitstop = 0; q.state = 'idle'; q.grounded = true; q.move = null; q.grabId = -1;
+            return false;
+          });
+          return out;
+        };
+        const own = hits(v), bought = hits('gavel');
+        for (let i = 0; i < Math.min(own.length, bought.length); i++) { met++; expect(bought[i].dmg / own[i].dmg, `${v} ${slot} at ${gap}, hit ${i}`).toBeCloseTo(1.25, 1); expect(bought[i].angle).toBe(own[i].angle); }
+      }
+      if (!(v === 'fresnel' && slot === 'nspecial')) expect(met, `${v} ${slot} never landed`).toBeGreaterThan(0); // placing a pane hits nobody
+    }
+  });
   // BUG: the bought move's cooldown is written to Gavel's own neutral special.
   test('a used-up Rewind does not lock Buy It Now', () => {
     const { w, p, q } = duel('gavel', 'tourbillon', 80);

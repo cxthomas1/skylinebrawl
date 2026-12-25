@@ -63,7 +63,7 @@
 .ribbon { isolation: isolate; }
 .band.open .strap > .outlined { animation: call .9s ease-in-out .3s infinite alternate; }
 @keyframes call { to { transform: scale(1.05); } }
-.gokey { display: grid; } .gokey kbd { font-size: 1.4rem !important; height: 2.4rem !important; min-width: 2.4rem !important; }
+.gokey { display: flex; align-items: center; gap: .5rem; } .gokey kbd { font-size: 1.4rem !important; height: 2.4rem !important; min-width: 2.4rem !important; }
 .gokey b { background: var(--ink); color: #fff; font: 400 1.1rem/1 var(--shout); padding: .5rem .7rem .4rem; }
 .ribbon:active .strap { filter: brightness(1.12); translate: 0 .12rem; }
 

@@ -167,7 +167,9 @@ export interface Fx {
   enter(f: Fighter, t: number, x: number, y: number, tool: { x: number; y: number }): void;
   drawBehind(ctx: Ctx): void;
   /** l, r: what the camera shows, so that shouted words stay inside it. */
-  drawFront(ctx: Ctx, world: World, pos: Float32Array, l?: number, r?: number): void;
+  drawFront(ctx: Ctx, world: World, pos: Float32Array): void;
+  /** Shouted words, kept inside l and r and below t (world units). Player tags go underneath. */
+  drawWords(ctx: Ctx, l: number, r: number, t: number): void;
   /** KO columns, in device pixels. */
   drawScreen(ctx: Ctx, W: number, H: number, toX: (x: number) => number, toY: (y: number) => number): void;
   /** Ticks left of the full-screen two-tone print, and its colours. */
@@ -204,7 +206,7 @@ export function createFx(): Fx {
       tones.length = 2;
       for (const f of world.fighters) { const c = colorsOf(f); tones.push([c.accent, c.accentShade]); }
     },
-    tick, update, enter, drawBehind, drawFront, drawScreen,
+    tick, update, enter, drawBehind, drawFront, drawWords, drawScreen,
   };
 
   // ── emitters ──
@@ -465,7 +467,7 @@ export function createFx(): Fx {
         for (let i = 0; i < 8; i++) shard(COG, e.x, e.y, (i / 8) * 6.28, span(4, 8), span(8, 13), c.accent, c.accentShade, span(16, 26), 0.1);
         break;
       case 'timestop': ring(e.x, e.y - 60, 60, 1300, 46, 26, c.accent, 13); ring(e.x, e.y - 60, 30, 900, 20, 28, c.pale, 13); break;
-      case 'timestart': ring(e.x, e.y - 60, 1200, 40, 30, 16, c.pale, 13); word('XIII!', 0, -430, 90, c.accent, c.main, 44); break;
+      case 'timestart': ring(e.x, e.y - 60, 1200, 40, 30, 16, c.pale, 13); word('XIII!', e.x, e.y - 330, 90, c.accent, c.main, 44); break;
       // ── the sale ──
       case 'toss': for (let i = 0; i < 2; i++) puff(e.x + (f ? f.facing * 34 : 0), e.y, span(-1, 1), span(-1, 0), 11, TONE_DUST, 15); break;
       case 'refuse':
@@ -653,7 +655,7 @@ export function createFx(): Fx {
     ctx.restore();
   }
 
-  function drawFront(ctx: Ctx, w: World, pos: Float32Array, left = -Infinity, right = Infinity) {
+  function drawFront(ctx: Ctx, w: World, pos: Float32Array) {
     for (const r of rings.items) {
       if (!r.on) continue;
       const t = r.a / r.life, rad = lerp(r.r0, r.r1, easeOut(t)), wd = r.w * (1 - t) * (r.flat < 1 ? 0.8 : 1);
@@ -676,6 +678,9 @@ export function createFx(): Fx {
       } else coin(ctx, b.x, b.y, b.s * (b.a > b.life * 0.7 ? 1 - (b.a / b.life - 0.7) / 0.3 : 1), b.r);
     }
     for (const s of stamps.items) if (s.on) drawStamp(ctx, s, pos);
+  }
+
+  function drawWords(ctx: Ctx, left: number, right: number, top: number) {
     for (const t of words.items) {
       if (!t.on) continue;
       const k = t.a / t.life;
@@ -683,7 +688,7 @@ export function createFx(): Fx {
       if (sc < 0.04) continue;
       ctx.save();
       const half = t.s.length * t.size * 0.4 + 12; // Bungee is about 0.75 em a letter
-      ctx.translate(right - left > half * 2 ? clamp(t.x, left + half, right - half) : t.x, t.y - (t.small ? k * 26 : k * 8)); ctx.rotate(t.rot); ctx.scale(sc, sc);
+      ctx.translate(right - left > half * 2 ? clamp(t.x, left + half, right - half) : t.x, Math.max(top + t.size, t.y - (t.small ? k * 26 : k * 8))); ctx.rotate(t.rot); ctx.scale(sc, sc);
       text(ctx, t.s, 0, 0, t.size, t.c, { align: 'center', strokeW: t.small ? 6 : 10, drop: t.small ? undefined : t.drop });
       ctx.restore();
     }

@@ -45,7 +45,7 @@ Menus sit on **warm white paper** `#fff8ea` with a huge, very faint skyline and 
 **Fighter select**: rules bar on top (Back · `STOCK 3` / `TIME 2:00` · stage). Fighter tiles in the middle, big portraits edge to edge on
 their owner colours. **Four player panels** along the bottom: header shows P1 / CPU Lv.5 / — and cycles when pressed; the panel fills with
 the chosen fighter's portrait, name and colour. Any mix of people and CPUs, 2 to 4 fighters. When all are picked, the BIDDING OPEN ribbon
-sweeps across: confirm again to start. Pressing colour changes palette live. Move list is one button away.
+sweeps across, with the key or TAP TO FIGHT beside it: confirm again to start. Pressing colour changes palette live. Move list is one button away.
 
 **Versus card**: up to four tall colour panels with portraits and names and the stage name, about 1.4 s, any press skips it.
 
@@ -86,6 +86,10 @@ numbers, one more press for details. **Rematch** is preselected.
 - Fighters lost off the top sometimes fly into the distance or hit the "glass". Ours: a far twinkle over the skyline, or a splat on the lens.
 - Finishers there come from a chase item. Ours come from a meter because Gavel's price needs one. This is a knowing difference.
 - Directional air dodge, wall jumps for all and short landing lag are ours, kept because they suit touch screens.
+
+## Left out on purpose, for now
+- A match does not survive a page reload. Menus, settings, fighters and levels do.
+- No solo ladder, records, extra stages or online play yet.
 
 ## Rules for four fighters
 Nothing may assume two players: HUD cards, results columns, camera framing, markers, CPU targeting, music intensity.

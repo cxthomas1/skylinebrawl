@@ -355,7 +355,7 @@ export interface Entity {
   dead: boolean;
 }
 
-/** 'time' = the clock ran out level: everything holds still for a second before the tie-break. */
+/** 'time' = the match ended level: everything holds still for a second before the tie-break. */
 export type Phase = 'intro' | 'fight' | 'time' | 'end';
 
 export interface MatchRules {
@@ -371,6 +371,8 @@ export interface World {
   frame: number;
   /** True once a tied match has gone to its tie-break. */
   sudden: boolean;
+  /** Who fights it out, set when the match ends level. */
+  tied: number[];
   phase: Phase;
   phaseFrame: number;
   /** Ticks left on the match clock (-1 = no limit). */
@@ -426,8 +428,8 @@ export type SimEvent =
   | { t: 'respawn'; f: number; x: number; y: number }
   /** Auction countdown: n = 1 going once, 2 going twice, 3 FIGHT! */
   | { t: 'count'; n: 1 | 2 | 3 }
-  /** The clock ran out level: TIME!, and phase 'time' begins. `sudden` follows a second later. */
-  | { t: 'timeup' }
+  /** The match ended level and phase 'time' begins: the clock ran out, or (`double`) the last stocks went on the same tick. `sudden` follows a second later. */
+  | { t: 'timeup'; double?: boolean }
   /** The tied fighters start again at a very high percent, one stock each. */
   | { t: 'sudden'; ids: number[] }
   /** n = how many times this fighter has taunted since the match began, from 1. */

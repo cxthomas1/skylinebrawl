@@ -69,13 +69,13 @@ function lookAt(t: number): Look {
 
 /** A pre-rendered picture covering a rect of its own layer space. */
 interface Bake { c: HTMLCanvasElement; x: number; y: number; w: number; h: number }
-type LayerName = 'far' | 'mid' | 'near' | 'rear' | 'main' | 'gond' | 'cat';
-const ORDER: LayerName[] = ['far', 'mid', 'near', 'rear', 'main', 'gond', 'cat'];
+type LayerName = 'far' | 'mid' | 'near' | 'rear' | 'main' | 'gond' | 'cat' | 'board';
+const ORDER: LayerName[] = ['far', 'mid', 'near', 'rear', 'main', 'gond', 'cat', 'board'];
 type BakeSet = Partial<Record<LayerName, Bake>> & { t: number; look: Look };
 
 const AREA: Record<LayerName, [number, number, number, number]> = {
   far: [-1700, -520, 3400, 760], mid: [-1700, -800, 3400, 1200], near: [-1800, -240, 3600, 900],
-  rear: [-600, -130, 1200, 132], main: [-616, -4, 1232, 700], gond: [-10, -64, 260, 130], cat: [-12, -30, 274, 130],
+  rear: [-600, -130, 1200, 132], main: [-616, -4, 1232, 700], gond: [-10, -64, 260, 130], cat: [-12, -30, 274, 130], board: [-12, -30, 274, 130],
 };
 /** Parallax factor, and how much a layer follows the zoom. */
 const DEPTH: Record<string, [number, number]> = { sky: [0.03, 0.12], far: [0.1, 0.25], air: [0.16, 0.35], mid: [0.24, 0.45], near: [0.46, 0.68] };
@@ -95,7 +95,8 @@ export interface Stage {
   update(dt: number): void;
   drawBackdrop(ctx: Ctx, cam: Camera): void;
   /** World transform must be set. */
-  drawPlay(ctx: Ctx, cam: Camera, lot: string): void;
+  /** `board`: how solid the lot board under the catwalk is, 0 to 1. */
+  drawPlay(ctx: Ctx, cam: Camera, lot: string, board: number): void;
   /** Building and platforms as one flat colour, for the print flash. */
   drawFlat(ctx: Ctx, color: string): void;
   /** Surface under a point, for contact shadows. */
@@ -146,7 +147,7 @@ export function createStage(): Stage {
 
   function bake(n: LayerName, L: Look, t: number): Bake | undefined {
     // The bare roof has nothing hanging over it.
-    if ((n === 'gond' || n === 'cat') && !def!.platforms.length) return undefined;
+    if ((n === 'gond' || n === 'cat' || n === 'board') && !def!.platforms.length) return undefined;
     const [x, y, w, h] = AREA[n], sc = n === 'far' || n === 'mid' || n === 'near' ? sLayer : sMain;
     const c = document.createElement('canvas');
     c.width = Math.ceil(w * sc); c.height = Math.ceil(h * sc);
@@ -330,7 +331,7 @@ export function createStage(): Stage {
     if (q && fade > 0) { ctx.globalAlpha = fade; ctx.drawImage(q.c, x + b.x, y + b.y, b.w, b.h); ctx.globalAlpha = 1; }
   }
 
-  function drawPlay(ctx: Ctx, cam: Camera, lot: string) {
+  function drawPlay(ctx: Ctx, cam: Camera, lot: string, board: number) {
     if (!def || !cur) return;
     const L = s.look, m = def.main;
     // Cables run up out of frame.
@@ -348,8 +349,13 @@ export function createStage(): Stage {
     const b = cur.main!;
     if (cam.b > b.y + b.h) { const y = b.y + b.h; ctx.drawImage(b.c, 0, b.c.height - 3, b.c.width, 1, b.x, y - 1, b.w, cam.b - y + 60); }
     def.platforms.forEach((p, i) => {
+      if (i === cat && board > 0) { // put away, it slides up behind the deck
+        const y = p.y - 100 * (1 - board);
+        ctx.save(); ctx.beginPath(); ctx.rect(p.x1 - 12, p.y, p.x2 - p.x1 + 24, 110); ctx.clip();
+        put(ctx, 'board', p.x1, y); text(ctx, lot, (p.x1 + p.x2) / 2, y + 56, 39, L.bulb, { align: 'center', base: 'middle' });
+        ctx.restore();
+      }
       put(ctx, i === cat ? 'cat' : 'gond', p.x1, p.y);
-      if (i === cat) text(ctx, lot, (p.x1 + p.x2) / 2, p.y + 56, 39, L.bulb, { align: 'center', base: 'middle' });
     });
     // Collision tops, drawn live so they are razor sharp at any zoom.
     edge(ctx, m.x1, m.x2, m.y, L);
@@ -661,15 +667,18 @@ const PAINT: Record<LayerName, Paint> = {
     g.fillStyle = L.deckS; for (let x = 44; x < w - 40; x += 19) g.fillRect(x, 11, 3, 6);
   },
 
-  cat(g, L, t, def) {
-    const p = def.platforms[Math.max(0, highest(def))], w = p.x2 - p.x1;
-    const deck: Mat = { base: L.deck, shade: L.deckS }, brass: Mat = { base: L.brass, shade: L.brassS, lit: L.brassL };
-    // The board: lot number is painted live on top.
+  cat(g, L, _t, def) {
+    const p = def.platforms[Math.max(0, highest(def))], w = p.x2 - p.x1, deck: Mat = { base: L.deck, shade: L.deckS };
+    cel(g, poly([[0, 0], [w, 0], [w, 17], [0, 17]]), deck, { depth: 6, line: 4 });
+    g.fillStyle = L.deckS; for (let x = 12; x < w - 8; x += 13) g.fillRect(x, 10, 6, 4);
+  },
+
+  /** The board under the catwalk: the lot number is painted live on top. */
+  board(g, L, t, def) {
+    const p = def.platforms[Math.max(0, highest(def))], w = p.x2 - p.x1, brass: Mat = { base: L.brass, shade: L.brassS, lit: L.brassL };
     g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); for (const x of [30, w - 30]) { g.moveTo(x, 14); g.lineTo(x, 32); } g.stroke();
     cel(g, poly([[14, 26], [w - 14, 26], [w - 6, 34], [w - 6, 78], [w - 14, 86], [14, 86], [6, 78], [6, 34]]), brass, { depth: 6, line: 4 });
     g.fillStyle = L.sign; g.fillRect(17, 35, w - 34, 42); g.strokeStyle = INK; g.lineWidth = 2.4; g.strokeRect(17, 35, w - 34, 42);
     g.fillStyle = t > 0.3 ? L.bulb : L.brassL; g.beginPath(); for (let x = 22; x < w - 14; x += 15) { g.moveTo(x + 2.4, 30.5); g.arc(x, 30.5, 2.4, 0, 7); g.moveTo(x + 2.4, 81.5); g.arc(x, 81.5, 2.4, 0, 7); } g.fill();
-    cel(g, poly([[0, 0], [w, 0], [w, 17], [0, 17]]), deck, { depth: 6, line: 4 });
-    g.fillStyle = L.deckS; for (let x = 12; x < w - 8; x += 13) g.fillRect(x, 10, 6, 4);
   },
 };

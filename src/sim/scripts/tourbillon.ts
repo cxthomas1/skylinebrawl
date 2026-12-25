@@ -1,3 +1,4 @@
+import { FIGHTERS } from '../../data';
 import { hurl, launchSpeed } from '../combat';
 import { expire, spawn } from '../entities';
 import type { Fighter, HitDef, World } from '../types';
@@ -48,8 +49,8 @@ export const echoEntity: EntityScript = {
     if (d.fuse > 0) { d.fuse--; if (d.fuse === 10) cue(w, 'tick', e.owner, e.x, e.y - 60, 9); return; }
     if (!d.strike) {
       d.strike = 1; d.n = 0;
-      const p = w.fighters[e.owner].def.moves.sspecial.params!, q = p.fuse ? p : null;
-      e.hits = [{ ...LIVE, x: 74, y: -64, r: q?.r ?? 28, dmg: q?.dmg ?? 6, angle: q?.angle ?? 58, kb: q?.kb ?? 9, kbg: q?.kbg ?? 8, fx: 'slash' }];
+      const p = FIGHTERS.tourbillon.moves.sspecial.params!; // hers even when Gavel bought it
+      e.hits = [{ ...LIVE, x: 74, y: -64, r: p.r, dmg: p.dmg, angle: p.angle, kb: p.kb, kbg: p.kbg, fx: 'slash' }];
       cue(w, 'echo', e.owner, e.x, e.y - 60);
     }
     if (d.n++ < d.strikeFor) { e.vx = d.speed * e.facing; e.x += e.vx; } else { e.hits = []; d.strike = 2; }

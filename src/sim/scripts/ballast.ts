@@ -1,4 +1,4 @@
-import { G } from '../../data';
+import { FIGHTERS, G } from '../../data';
 import { strike } from '../combat';
 import { expire, spawn } from '../entities';
 import { finishMove, grabLedge, hangPos, interrupt } from '../fighter';
@@ -124,8 +124,7 @@ function hook(w: World, e: Entity, o: Fighter): void {
 /** However a pull ends, Ballast gets his arms back. */
 function letGo(o: Fighter): void { if (o.move && o.move.total === 999) o.move.total = o.move.frame + 11; }
 function reelVictim(w: World, e: Entity, o: Fighter): void {
-  const v = w.fighters[e.data.vic], p = o.def.moves.sspecial.params?.reelSpeed ? o.def.moves.sspecial.params! : null;
-  const speed = p?.reelSpeed ?? 28;
+  const v = w.fighters[e.data.vic], p = FIGHTERS.ballast.moves.sspecial.params!, speed = p.reelSpeed; // his even when Gavel bought it
   if (v.state !== 'reel' || o.state !== 'attack') {
     if (v.state === 'reel') setState(v, 'air');
     letGo(o);
@@ -136,9 +135,8 @@ function reelVictim(w: World, e: Entity, o: Fighter): void {
   v.px = v.x; v.py = v.y;
   if (d <= speed || e.data.pullT > 26) {
     v.x = tx; v.y = Math.min(ty, v.y + speed);
-    if (o.move) { o.move.total = o.move.frame + (p?.popLag ?? 14); o.move.v.flown = 1; }
-    const popKb = p?.popKb ?? 11, popKbg = p?.popKbg ?? 3;
-    const h: HitDef = { ...LIVE, r: 20, dmg: p?.popDmg ?? 3, angle: p?.popAngle ?? 76, kb: popKb, kbg: popKbg, fx: 'metal' };
+    if (o.move) { o.move.total = o.move.frame + p.popLag; o.move.v.flown = 1; }
+    const h: HitDef = { ...LIVE, r: 20, dmg: p.popDmg, angle: p.popAngle, kb: p.popKb, kbg: p.popKbg, fx: 'metal' };
     setState(v, 'hitstun', 1);
     strike(w, { att: o, ent: null, hit: h, vic: v, x: v.x, y: v.y - 60, dir: o.facing, slot: e.slot, dmgMul: e.data.mul || 1, kbMul: 1 });
     expire(w, e);

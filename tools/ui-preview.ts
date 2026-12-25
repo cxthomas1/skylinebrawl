@@ -21,7 +21,7 @@ const game: GameHandle = {
   quit() { config = null; world = null; say('quit'); },
   setPaused(p) { paused = p; say('paused', String(p)); },
   get paused() { return paused; }, get world() { return world; }, get config() { return config; },
-  resumeIn: 0, covered: false, onEnd: null, onPauseRequest: null,
+  resumeIn: 0, covered: false, onEnd: null, use() {}, onDevice: null, onPauseRequest: null,
   training: { dummy: 'stand', hitboxes: false, infiniteMeter: false, slow: false, resetTo: null, resetPositions: () => say('resetPositions'), stepFrame: () => say('stepFrame') },
 };
 const audio: Audio = { unlock() {}, tick() {}, music: (id) => say('music', String(id)), intensity() {}, ui: (s) => say('ui', s), volume: { master: 0.8, music: 0.7, sfx: 0.9 }, applyVolume() {}, duck() {} };

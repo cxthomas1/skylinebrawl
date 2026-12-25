@@ -34,7 +34,7 @@ export function createFighterView(char: FighterId, palette: number): FighterView
     shake = hit ? (Math.floor(tick * 0.5) % 2 ? 1 : -1) * Math.min(3.4, 1.4 + f.hitstop * 0.14) : 0;
     const frozen = !!world.timestop && world.timestop.ticks > 0 && world.timestop.owner !== f.id;
     const dodge = f.state === 'spotdodge' || f.state === 'roll' || f.state === 'airdodge' || f.state === 'techroll' || f.state === 'tech' || f.state === 'getuproll' || f.state === 'ledgeroll';
-    const inv = f.invuln > 0 && f.state !== 'win' && f.state !== 'lose';
+    const inv = f.invuln > 0 && world.phase !== 'end' && f.state !== 'win' && f.state !== 'lose';
     tint = flash > 0 ? 'flash' : frozen ? 'frozen' : inv && (dodge || Math.floor(tick / 4) % 2 === 0) ? 'invuln' : f.state === 'helpless' ? 'spent' : 'none';
     bare = false;
     for (const e of world.entities) if (e.kind === 'anchor' && e.owner === f.id && !e.dead && char === 'ballast') bare = true;

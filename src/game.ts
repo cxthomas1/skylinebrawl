@@ -2,6 +2,7 @@
  * Owns the match loop: fixed 60 Hz ticks, inputs in, world out, presentation told what happened.
  * The UI drives it through GameHandle and never touches the world.
  */
+import { createSolo } from './input/solo';
 import { createCpu, type Cpu } from './ai/cpu';
 import type { Audio, DeviceId, Devices, GameHandle, MatchConfig, Settings } from './app-types';
 import type { Renderer } from './render/api';
@@ -28,8 +29,17 @@ export function createGame(renderer: Renderer, audio: Audio, devices: Devices, s
 
   const human = () => config?.mode !== 'demo';
 
+  const solo = createSolo(devices);
+  /** Seat of the only person playing, or -1. */
+  function alone(): number {
+    const people = human() && config ? config.players.filter((p) => p.device !== 'cpu' && p.device !== 'none') : [];
+    return people.length === 1 ? config!.players.indexOf(people[0]) : -1;
+  }
+  function use(d: DeviceId): void { const i = alone(); if (i >= 0 && config!.players[i].device !== d) { config!.players[i].device = d; syncTouch(); } }
+
   function start(c: MatchConfig): void {
-    config = c; seed = (seed * 48271) % 2147483647;
+    config = { ...c, players: c.players.map((p) => ({ ...p })) }; // ours: the device in it can change
+    solo.reset(); seed = (seed * 48271) % 2147483647;
     if (seed === 1) seed = (performance.now() * 1000) | 1;
     world = createWorld(c.players.map((p) => ({ char: p.char, palette: p.palette, cpu: p.device === 'none' ? -1 : p.cpu })), { stocks: c.stocks, time: c.time, training: c.mode === 'training', timed: c.timed }, seed, c.stage ?? 'cornice');
     cpus = c.players.map((p, i) => (p.device === 'cpu' ? createCpu(p.cpu || 3, seed + i * 7919, p.char) : null));
@@ -50,11 +60,14 @@ export function createGame(renderer: Renderer, audio: Audio, devices: Devices, s
   }
 
   function tick(): void {
-    const w = world!, c = config!;
+    const w = world!, c = config!, me = alone();
     const inputs = c.players.map((p, i) => {
       if (p.device === 'cpu') return cpus[i]!.think(w, i);
       if (p.device === 'none') return dummyInput(w, i);
-      return devices.read(p.device);
+      if (i !== me) return devices.read(p.device);
+      const r = solo.read(p.device);
+      if (r.device !== p.device) { p.device = r.device; game.onDevice?.(r.device); }
+      return r.input;
     });
     step(w, inputs);
     if (c.mode === 'training') trainingRules(w);
@@ -113,7 +126,7 @@ export function createGame(renderer: Renderer, audio: Audio, devices: Devices, s
     if (outline.mode !== settings.outline) setOutline(settings.outline);
     renderer.settings.hitboxes = config.mode === 'training' && training.hitboxes;
     if (skip > 0) { skip--; ms = STEP; }
-    if (game.covered && !human()) return;
+    if (game.covered && (!human() || ended)) return;
     watchSpeed(ms);
     if (paused) { syncTouch(); renderer.draw(world, 1, 0); return; }
     if (resumeIn > 0) { resumeIn = Math.max(0, resumeIn - ms); devices.poll(); syncTouch(); renderer.draw(world, 1, 0); acc = 0; return; }
@@ -145,7 +158,7 @@ export function createGame(renderer: Renderer, audio: Audio, devices: Devices, s
     covered: false,
     get world() { return world; },
     get config() { return config; },
-    onEnd: null, onPauseRequest: null, training,
+    use, onEnd: null, onDevice: null, onPauseRequest: null, training,
   };
   if (devices.touch) devices.touch.onPause = () => game.onPauseRequest?.('touch' as DeviceId);
   window.addEventListener('resize', () => renderer.resize());

@@ -85,12 +85,16 @@ export interface GameHandle {
   readonly paused: boolean;
   /** Milliseconds of that delay still to go. */
   readonly resumeIn: number;
-  /** Set while an opaque menu hides the canvas: the demo behind it stops and costs nothing. Ignored during a match. */
+  /** Set while an opaque menu hides the canvas: the demo or finished match behind it stops and costs nothing. Ignored while a match is on. */
   covered: boolean;
   readonly world: World | null;
   readonly config: MatchConfig | null;
   /** Fired when a match is over and its end animation has played. */
   onEnd: ((world: World) => void) | null;
+  /** The only person in this match now plays with this device. Does nothing with two or more people. */
+  use(device: DeviceId): void;
+  /** Fired when that person picked up another device in the middle of play. */
+  onDevice: ((device: DeviceId) => void) | null;
   /** Fired when a player presses start / Esc in a match. */
   onPauseRequest: ((device: DeviceId) => void) | null;
   training: {

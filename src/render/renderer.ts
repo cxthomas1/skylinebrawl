@@ -30,6 +30,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   let quality = 1, touch = false;
   /** Fighters on their way out over the skyline or against the lens. */
   let leaving: { kind: 'far' | 'lens'; a: number; f: Fighter; v: FighterView; x: number }[] = [];
+  /** How far the lot board hangs out, 0 to 1. */
+  let board = 1;
 
   const r: Renderer = {
     settings: { shake: 1, flash: true, hitboxes: false, hud: true, quality: 1, touch: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches },
@@ -43,7 +45,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     views = world.fighters.map((f) => createFighterView(f.char, f.palette));
     resize();
     cam.reset(world);
-    stage.reset(world.stage, hour(world));
+    stage.reset(world.stage, hour(world)); board = cam.compact ? 0 : 1;
     ents.reset(world, (f) => createFighterView(f.char, f.palette));
     fx.reset(world); hud.reset(world); say.reset(); leaving = [];
   }
@@ -173,6 +175,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       if (t >= 0) views[f.id].update(cue === null ? f : entrance(f, t, world.phaseFrame >= ENTER.ready), world, pos[f.id * 2], pos[f.id * 2 + 1], dt);
     }
     stage.update(dt);
+    // The lot board is put away for the winner's picture, and on phones the clock hangs where it would be.
+    board += clamp((cam.compact || world.phase === 'end' ? 0 : 1) - board, -dt / 14, dt / 14);
     for (const g of leaving) { const was = g.a; g.a += dt; g.v.update(g.f, world, 0, 0, dt); if (g.kind === 'lens' && was < 7 && g.a >= 7) cam.hit(0.62, 0, 10); }
     if (leaving.length) leaving = leaving.filter((g) => g.a < 50);
     fx.update(world, pos, dt);
@@ -187,13 +191,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       for (const g of leaving) if (g.kind === 'far') far(g);
       cam.apply(ctx);
       ents.backstage(ctx, s);
-      stage.drawPlay(ctx, cam, sign(world));
+      stage.drawPlay(ctx, cam, sign(world), board);
       shadows(world);
       ents.back(ctx, s);
       fx.drawBehind(ctx);
       fighters(world, s);
       ents.front(ctx, s);
-      fx.drawFront(ctx, world, pos, cam.l, cam.r);
+      fx.drawFront(ctx, world, pos);
       ents.veil(ctx, s);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       fx.drawScreen(ctx, cam.W, cam.H, cam.toX, cam.toY);
@@ -206,6 +210,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       const up = world.phase === 'intro' ? world.fighters.filter((f) => act[f.id] >= ENTER.land[f.char]) : world.phase === 'end' && world.winner >= 0 ? [world.fighters[world.winner]] : world.fighters;
       hud.markers(ctx, up.length < world.fighters.length ? { ...world, fighters: up } : world, views, pos, cam);
     }
+    if (!print) { cam.apply(ctx); fx.drawWords(ctx, cam.l, cam.r, cam.t + (cam.compact ? (world.fighters.length > 2 ? 146 : 112) * cam.px : 0) / cam.zoom); } // clear of cards and clock
     // The clock steps aside for the auctioneer: under three or four cards on a phone it hangs where he speaks, on a desktop SOLD! ends up over it.
     const hush = say.busy && (cam.compact ? world.fighters.length > 2 : world.phase === 'end' && world.phaseFrame > (world.clock === 0 ? 96 : 34));
     if (r.settings.hud) hud.draw(ctx, hush ? { ...world, clock: -1 } : world, views, pos, cam, dt, time);
@@ -272,7 +277,6 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 
   /** The catwalk sign counts what has been sold so far. */
   function sign(world: World): string {
-    if (world.phase === 'end') return world.winner === -2 ? 'NO SALE' : 'SOLD';
     let lost = 0;
     for (const f of world.fighters) lost += world.rules.timed ? f.stats.falls : Math.max(0, world.rules.stocks - f.stocks);
     return `LOT ${world.rules.training ? 1 : lost + 1}`;

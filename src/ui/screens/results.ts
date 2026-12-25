@@ -72,7 +72,7 @@ export function resultsScreen(ctx: Ctx, world: World, cfg: MatchConfig): Screen 
   const beaten = !draw && cpu(w) && cfg.players.some((p) => p.device !== 'cpu');
   const shout = draw ? 'NO SALE!' : beaten ? 'OUTBID!' : 'SOLD!';
   const timeUp = world.rules.time > 0 && world.clock === 0;
-  const how = world.sudden ? 'Settled by FINAL BID' : timeUp ? 'Time ran out' : '';
+  const how = world.sudden ? (draw ? 'Level even after FINAL BID' : 'Settled by FINAL BID') : timeUp ? 'Time ran out' : '';
 
   // ── numbers ──
   const counts: { el: HTMLElement; n: number; unit: string; sign: boolean; from: number }[] = [];

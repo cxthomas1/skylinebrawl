@@ -1,6 +1,6 @@
 /* ── results: a lot ticket torn in two. Left half = the winner in their player colour, right half = everyone else. ── */
 .results { --sec: var(--gold); --cut: calc((100vw - var(--sl) - var(--sr)) * .4); }
-.results.draw { --pc: #7a62a8; --pd: #54307a; }
+.results.draw { --pc: #7a62a8; --pd: #54307a; --hy: 9rem; }
 .results > .r-bleed, .results > .r-ticket { position: absolute; }
 .results > .r-bleed { inset: calc(-1 * var(--st)) calc(-1 * var(--sr)) calc(-1 * var(--sb)) calc(-1 * var(--sl)); pointer-events: none; }
 /* Flat colour, a hard shade and a printed burst behind the pose. The stub that is torn off carries the same print. */
@@ -27,11 +27,14 @@
 .results:not(.details) .more { display: none; }
 
 /* a draw: the finalists side by side under one big line */
-.draw .r-heroes { inset: 9rem 0 0 calc(-.8 * var(--sl)); }
+.draw .r-heroes { inset: var(--hy) 0 0 calc(-.8 * var(--sl)); }
 .draw .r-heroes > div { left: 0; right: 42%; }
 .draw .r-heroes > div:nth-child(2) { left: 42%; right: 0; top: 8%; }
 .draw .r-heroes.n3 > div, .draw .r-heroes.n4 > div { bottom: 46%; top: 0; }
 .draw .r-heroes.n3 > div:nth-child(n + 3), .draw .r-heroes.n4 > div:nth-child(n + 3) { top: 50%; bottom: 0; }
+/* Three or four: the back row stands on a gold ledge that ends at the tear. */
+.results.draw:has(.n3, .n4) .r-tk::after { content: ''; position: absolute; left: 0; right: 0; height: 1rem; background: var(--gold); border: solid var(--ink); border-width: .3rem 0;
+  top: calc(var(--st) + var(--hy) - .1rem + .54 * (100% - var(--st) - var(--sb) - var(--foot) - var(--hy))); }
 .draw .r-heroes > div:nth-child(3) { right: 42%; } .draw .r-heroes.n3 > div:nth-child(3) { left: 21%; right: 21%; } .draw .r-heroes > div:nth-child(4) { left: 42%; right: 0; }
 .draw .r-verdict { right: auto; bottom: auto; left: 50%; top: 2.2rem; translate: -50% 0; transform: rotate(-5deg); font-size: 4rem; }
 
@@ -111,7 +114,7 @@
   .r-verdict { font-size: 2.1rem; padding: .5rem .7rem .3rem; right: 0; bottom: calc(100% + 1.4rem); border-width: .32rem; }
   .r-plate { bottom: .5rem; } .r-plate .r-nm { --edge: .7rem; font-size: min(4.6rem, calc(91cqw / var(--em))); }
   .r-plate .r-sts { margin: .5rem .3rem 0 .6rem; gap: .3rem; } .r-plate .r-st { font-size: 1rem; padding: .12rem 0; border-width: .2rem; } .r-plate .r-st b { font-size: 1.3rem; }
-  .draw .r-heroes { inset: 5.5rem 0 0 calc(-.8 * var(--sl)); } .draw .r-verdict { font-size: 2.5rem; top: 1.2rem; right: auto; bottom: auto; }
+  .results.draw { --hy: 5.5rem; } .draw .r-heroes { inset: var(--hy) 0 0 calc(-.8 * var(--sl)); } .draw .r-verdict { font-size: 2.5rem; top: 1.2rem; right: auto; bottom: auto; }
   .results blockquote { padding: .4rem .8rem .35rem; } .results blockquote p { font-size: 1.2rem; line-height: 1.12; }
   .results:not(.draw) blockquote::before { top: .7rem; } .results:not(.draw) blockquote::after { top: 1.02rem; }
   .r-why { margin: 0 !important; padding: .25rem .7rem .2rem !important; font-size: 1.15rem !important; line-height: 1.2 !important; } .r-why kbd { height: 1.35rem; min-width: 1.35rem; font-size: .9rem; }

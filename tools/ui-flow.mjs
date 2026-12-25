@@ -29,7 +29,7 @@ await run({
     const t = await open();
     await t.keys('Enter', 'ArrowRight', 'Enter'); const w = await t.fight();
     ok('a match at once', w.mode === 'brawl' && w.players.length === 2 && w.players[1].device === 'cpu' && w.players[1].cpu === 1 && w.f[0].char !== w.f[1].char, w);
-    ok('arrow keys play it', w.players[0].device === 'kb2'); await t.go(); ok('arrows move him', (await byKey(t, 0, 'ArrowRight')) > 60);
+    ok('arrow keys play it', w.players[0].device === 'kb2'); await t.go(); ok('arrows move him', (await byKey(t, 0, 'ArrowRight')) > 60); ok('and so does the other half of the keyboard', (await byKey(t, 0, 'KeyA')) < -60);
     await t.p.evaluate(() => { window.__skyline.app.open('main'); }); await t.p.keyboard.press('ArrowRight'); await t.p.keyboard.press('ArrowDown'); await t.p.evaluate(() => window.frames2());
     ok('presses count while the screen changes', /t-training/.test(await t.focus()), await t.focus());
   },
@@ -67,6 +67,30 @@ await run({
     await t.end(-1); ok('nobody left: NO SALE!', /NO SALE!/.test(await t.p.locator(t.LIVE).textContent()));
     await t.keys('KeyD', 'KeyD', 'Enter'); await t.on('main menu', 'main');
     await t.keys('Enter', 'Enter'); await t.fight(); await t.end(0); await t.keys('Escape'); await t.on('Esc on the results: change fighters', 'select');
+  },
+  async 'one person: touch, then keys, then touch again'(open, ok) {
+    const t = await open({ size: [844, 390], touch: true }), dev = async () => (await t.world()).players[0].device;
+    const buttons = () => t.p.evaluate(() => { const e = document.querySelector('.tc-btn'), r = e?.getBoundingClientRect(); return !!r && r.width > 0 && getComputedStyle(e).visibility !== 'hidden' && !!e.offsetParent; });
+    /** Holds the CPU still, so a stray hit cannot spoil a walk. */
+    const freeze = (n) => t.p.evaluate((n) => { window.__skyline.game.world.fighters[1].hitstop = n; }, n);
+    await t.p.touchscreen.tap(400, 200); await t.at('main'); await t.click('.t-quick'); await t.fight(); await t.go(); await freeze(9999); await wait(200);
+    ok('starts on touch', (await dev()) === 'touch' && (await buttons()), await dev());
+    ok('D walks right without asking anybody', (await byKey(t, 0, 'KeyD')) > 60); ok('and the match is on keys now', (await dev()) === 'kb1'); await wait(100); ok('the buttons on the glass are gone', !(await buttons()));
+    await t.keys('Escape'); await t.on('Esc pauses', 'pause'); await t.keys('Enter'); await t.on('Enter resumes', null); ok('A walks left', (await byKey(t, 0, 'KeyA')) < -60);
+    await t.p.touchscreen.tap(400, 120); await wait(150); ok('a finger on the glass brings the buttons back', (await dev()) === 'touch' && (await buttons()), await dev());
+    await freeze(0); await t.end(1); await wait(300); const f = (await t.world()).frame; await wait(400); ok('nothing runs behind the results', (await t.world()).frame === f);
+    await t.keys('Enter'); await t.on('rematch from the keyboard', null); await t.go(); await freeze(9999); ok('and D walks', (await byKey(t, 0, 'KeyD')) > 60);
+  },
+  async 'a double KO goes to FINAL BID, a second one is a tie'(open, ok) {
+    const t = await open(); await t.keys('Enter', 'Enter', 'Enter'); await t.fight();
+    await t.end(-1); const w = await t.world(); ok('through FINAL BID', w.sudden && w.winner === -2, w); const s = await t.p.locator(t.LIVE).textContent(); ok('NO SALE!, and it says how', /NO SALE!/.test(s) && /Level even after FINAL BID/i.test(s)); await t.look('flow-results-tie');
+  },
+  async 'damaged settings'(open, ok) {
+    const t = await open();
+    for (const bad of ['{"stage":"gone"}', '{"stocks":null,"time":null,"cpu":"x","outline":"zz"}', 'null', 'nonsense']) {
+      await t.p.evaluate((v) => localStorage.setItem('skyline-brawl-settings', v), bad); await t.p.reload(); await t.p.waitForFunction(() => window.__skyline?.app.top === 'title'); await t.p.evaluate(() => window.frames2());
+      await t.keys('Enter', 'ArrowRight', 'Enter'); const w = await t.fight(); ok(`a normal match with ${bad}`, w?.mode === 'brawl' && w.f.every((f) => f.stocks === 3) && w.clock > 20000, w);
+    }
   },
   async 'results: the next level up or down'(open, ok) {
     const t = await open(), saved = () => t.p.evaluate(() => JSON.parse(localStorage.getItem('skyline-brawl-settings') ?? '{}').cpu);
@@ -111,6 +135,13 @@ await run({
     await t.p.evaluate(() => window.plug(1)); await t.pad(1, B); await t.on('plugged in again, it can resume', null);
     await t.end(0); await t.pad(1, A); await t.on('P2 can ask for a rematch', null); w = await t.world(); ok('same people', devs(w) === 'pad0,pad1');
     await t.end(0); await t.pad(0, B); await t.on('change fighters', 'select'); ok('both are still here', /^H H/.test(await seats(t)), await seats(t));
+  },
+  async 'pads: one that falls asleep during a pause'(open, ok) {
+    const t = await open({ pads: 1 }), said = () => t.p.locator('.toast', { hasText: 'unplugged' }).count();
+    await t.pad(0, A, A, A); await t.fight(); await t.go(); await wait(100); ok('on a pad', (await t.world()).players[0].device === 'pad0', (await t.world()).players);
+    await t.pad(0, START); await t.on('paused', 'pause'); await t.p.evaluate(() => window.unplug(0)); await wait(100); ok('it says so on the pause screen', (await said()) > 0); await t.shot('flow-pause-unplugged');
+    await t.p.evaluate(() => window.plug(0)); await wait(3800); ok('and stops saying it', (await said()) === 0); await t.p.evaluate(() => window.unplug(0)); await wait(100);
+    await t.keys('Enter'); await t.on('resumed from the keyboard', null); ok('the keyboard has taken over', (await byKey(t, 0, 'KeyD')) > 60 && (await t.world()).players[0].device === 'kb1', (await t.world()).players);
   },
   async 'mix: two people and two CPUs'(open, ok) {
     const t = await open({ pads: 1 });

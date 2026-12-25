@@ -24,7 +24,7 @@ function fighter(id: number, char: FighterId, x: number, facing: 1 | -1, over: P
   };
 }
 function world(a: FighterId = 'fresnel', b: FighterId = 'tourbillon', ax = -210, bx = 230): World {
-  return { sudden: false,
+  return { sudden: false, tied: [],
     frame: 1000, phase: 'fight', phaseFrame: 600, clock: 60 * 254, rules: { stocks: 3, time: 420, training: false }, stage: STAGES.cornice, fighters: [fighter(0, a, ax, 1), fighter(1, b, bx, -1)],
     entities: [], events: [], timestop: null, cinematic: null, rng: 1, nextId: 100, winner: -1,
   };

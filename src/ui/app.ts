@@ -93,17 +93,15 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
       audio.music('battle');
       game.start(cfg);
       if (game.paused) game.setPaused(false);
-      hideReminder?.();
-      const fresh = cfg.players.map((p) => p.device).filter((d) => d !== 'cpu' && d !== 'none' && !reminded.has(d));
-      fresh.forEach((d) => reminded.add(d));
-      if (fresh.some((d) => d !== 'touch')) hideReminder = reminder(ctx, root, cfg);
+      remind();
     },
     resume() {
       clearStack(); devices.flush?.();
       // Keys and pads never left the hand. Frame 0 is a training reset: nothing to walk back into.
       const byTouch = ctx.device === 'touch' && game.world!.frame > 0 && game.config!.players.some((p) => p.device === 'touch');
       game.setPaused(false, byTouch ? THUMBS : 0);
-      recount();
+      recount(); remind();
+      if (game.config) for (const p of game.config.players) if (gone(p.device)) ctx.toast(unplugged(p.device));
     },
     results(world, cfg) { hideReminder?.(); toasts.replaceChildren(); audio.music(outbid(cfg, world.winner) ? 'outbid' : 'results'); clearStack(); ctx.push(resultsScreen(ctx, world, cfg)); },
     toast(text) {
@@ -113,6 +111,16 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
       setTimeout(() => t.remove(), 3500);
     },
   };
+
+  /** Which key is what, once per device: at the start of a match, or when somebody picks up another device in the middle of one. */
+  function remind(): void {
+    hideReminder?.();
+    const fresh = game.config!.players.map((p) => p.device).filter((d) => d !== 'cpu' && d !== 'none' && !reminded.has(d));
+    fresh.forEach((d) => reminded.add(d));
+    if (fresh.some((d) => d !== 'touch')) hideReminder = reminder(ctx, root, game.config!);
+  }
+  const gone = (d: DeviceId | 'cpu' | 'none') => d.startsWith('pad') && !devices.connected().includes(d as DeviceId);
+  const unplugged = (d: DeviceId | 'cpu' | 'none') => `${devices.label(d as DeviceId)} was unplugged. Reconnect it to play on.`;
 
   // ── the wipe ──
   // The old screen stays on top for a moment and is wiped off. The new one is under it, complete and live, from the first frame.
@@ -194,9 +202,11 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     ctx.push(pauseScreen(ctx, device, note));
   }
   game.onPauseRequest = (device) => pause(device);
+  game.onDevice = (device) => { useDevice(device); remind(); };
 
   /** Prompts, target sizes and the solo player's controls all follow the last thing touched. */
   function useDevice(d: DeviceId): void {
+    game.use(d);
     if (d === ctx.device) return;
     ctx.device = d;
     root.classList.toggle('touch', d === 'touch');
@@ -233,7 +243,9 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
   window.addEventListener('blur', () => pause(ctx.device));
   window.addEventListener('gamepaddisconnected', (e) => {
     const id = `pad${e.gamepad.index}` as DeviceId;
-    if (inMatch() && game.config!.players.some((p) => p.device === id)) pause(id, `${devices.label(id)} was unplugged. Reconnect it, then resume.`);
+    if (!inMatch() || !game.config!.players.some((p) => p.device === id)) return;
+    // Pads fall asleep during a long pause: say so there too.
+    if (stack.length) ctx.toast(unplugged(id)); else pause(id, `${devices.label(id)} was unplugged. Reconnect it, then resume.`);
   });
 
   // ── input and frame loop ──

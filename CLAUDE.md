@@ -15,7 +15,7 @@ nouns (a fresnel lens, a tourbillon, a hammer price) are fine. The only third-pa
 | `npm run dev` | Vite dev server only. Editing any `src/data/*.json` hot-applies to a running match. |
 | `npm run build` | Typecheck + production build to `dist/`. |
 | `npm run build:single` | As above, plus one self-contained `dist/skyline-brawl.html` (no server needed). |
-| `npm test` | Headless sim tests (vitest). Must pass before any change is called done. |
+| `npm test` | Headless sim tests (vitest, needs Node 22.12 or newer). Must pass before any change is called done. |
 | `npm run typecheck` | `tsc --noEmit`. |
 | `npm run balance -- 48 5,7 --seed=0` | CPU-vs-CPU matches for every pairing, headless (matches per pairing, levels). `--only=pairs,bots,ko` and `--of=fresnel,ballast` narrow it. Prints win rates with margins, KO percents, scripted beginners. Act on a pairing only when two seeds agree. |
 | `node tools/playtest.mjs [keyboard\|couch\|pad\|touch\|four]` | Plays whole matches in the real game with real key, pad and finger input. Run it before calling anything done. |
@@ -36,6 +36,7 @@ A lighthouse keeper and a salvage diver object. The match countdown is an auctio
 **Rules.** Damage is a percent that only rises. The higher it is, the further you fly. Leave the blast zone and you
 lose a stock. 2 to 4 fighters, any mix of people and CPUs. **Stock** match
 (default 3 stocks, 7 minutes) or **Time** match (KOs minus falls). A level result goes to **FINAL BID**: TIME!, a held breath, then one stock each at 300%.
+So does a double KO on the last stock (the call is DRAW!). Only a second double KO, inside FINAL BID, is a tie.
 Training mode has a dummy.
 Two stages: **The Cornice** (three platforms) and **The Bare Roof** (the same roof, flat). CPU levels run 1 to 9. A newcomer starts at 1, and the results screen offers the
 next level up or down as a visible button: difficulty never changes behind the player's back.
@@ -118,14 +119,17 @@ ai/cpu        → InputFrame ┴→ sim/step(world, inputs) → world + world.ev
 - **`src/ai/`** Produces an `InputFrame` like any other player. The CPU never reads the human's current input: it sees the fight late
   (26 ticks at level 1, 8 at level 9) and plans recoveries on a private copy of its own fighter run through the real sim. How hard each level
   is: `TIER` and `OFFSET` in `cpu.ts`. `sparring.ts` holds scripted beginners and one-idea players for tests and the balance tool; the game never uses them.
-- **`src/input/`** `devices.ts` turns keyboards, pads and touch into `InputFrame`s. `touch.ts` is the on-screen controls.
+- **`src/input/`** `devices.ts` turns keyboards, pads and touch into `InputFrame`s. `touch.ts` is the on-screen controls. `solo.ts`: with one
+  person playing, whatever they pick up takes over and both halves of the keyboard work. With two or more people, seats never move.
+- **`src/settings.ts`** checks every stored setting. A new setting needs a default there, and a range if it is a number.
 - **`src/ui/`** Menus (DOM). `src/game.ts` owns the loop; `src/main.ts` boots.
 
 **Rules that keep it healthy**
 - The sim talks to presentation only through state and `world.events` (cleared every tick).
 - **IK rule**: attack visuals are derived from hitbox data. The animator plays the move's `anim.clip` with timings read from the
   move's own frames and solves the striking limb or prop to the live hitbox position. Change a hitbox in JSON and the drawing follows.
-- Every fighter uses the same skeleton, so any fighter can perform any special (Gavel depends on this).
+- Every fighter uses the same skeleton, so any fighter can perform any special (Gavel depends on this). A script that starts a second hit on
+  its own (an echo, an anchor pop) reads the owner's numbers from `FIGHTERS`, not from the move in hand: a bought move is already scaled up.
 - Special-move behaviour lives in `src/sim/scripts/`, looked up by the move's `script` name, with all numbers from `params`.
 
 ### Data schema (short form; types in `src/sim/types.ts`)

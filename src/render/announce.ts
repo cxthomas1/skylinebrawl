@@ -46,7 +46,7 @@ export function createAnnouncer(portrait: DrawPortrait): Announcer {
         else if (e.n === 2) world.sudden || say(world, { s: 'GOING TWICE', life: 50, size: 84, drop: '#c2622f' });
         else say(world, { s: 'FIGHT!', life: 30, size: 112, fill: '#ffe08a', band: '#d42f45', drop: INK });
       } else if (e.t === 'last') { last = e.n; lastAge = 0; } else if (e.t === 'timeup') {
-        lastAge = 99; say(world, { s: 'TIME!', size: 140, fill: '#ffe08a' });
+        lastAge = 99; say(world, { s: e.double ? 'DRAW!' : 'TIME!', size: 140, fill: '#ffe08a' });
       } else if (e.t === 'sudden') {
         lastAge = 99;
         // Takes the place of GOING TWICE: the start call follows 90 ticks after this.

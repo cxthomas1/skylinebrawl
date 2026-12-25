@@ -81,10 +81,13 @@ async function open(browser, name, ok, { size = [1280, 720], touch = false, notc
     fight: async (mode = 'brawl', ms = 9000) => { await p.waitForFunction((m) => window.__skyline.game.config?.mode === m && window.__skyline.app.top === null && !document.querySelector('.versus'), mode, { timeout: ms }).catch(() => {}); return t.world(); },
     /** Skips the count. */
     go: () => p.evaluate(() => { const w = window.__skyline.game.world; if (w.phase === 'intro') { w.phase = 'fight'; w.phaseFrame = 0; } }),
-    /** Throws everyone but `win` off the roof, last life first (a time match: gives `win` nine KOs and rings the bell), and waits for the results. */
+    /** Throws everyone but `win` (-1: everyone) off the roof, last life first (a time match: gives `win` nine KOs and rings the bell), and waits for the results. */
     end: async (win) => {
       await t.go();
-      await p.evaluate((win) => { const w = window.__skyline.game.world; if (w.rules.timed && !w.sudden) { w.fighters[win].stats.kos = 9; w.clock = 2; return; } for (const f of w.fighters) if (f.id !== win) { f.stocks = 1; f.state = 'air'; f.grounded = false; f.hitstop = 0; f.x = f.px = 0; f.y = f.py = 3000; } }, win);
+      const out = () => p.evaluate((win) => { const w = window.__skyline.game.world; if (w.rules.timed && !w.sudden) { w.fighters[win].stats.kos = 9; w.clock = 2; return; } for (const f of w.fighters) if (f.id !== win) { f.stocks = 1; f.state = 'air'; f.grounded = false; f.hitstop = 0; f.x = f.px = 0; f.y = f.py = 3000; } }, win);
+      await out();
+      // Everybody at once is not over yet: FINAL BID follows, and only a second time is a tie.
+      if (win < 0 && !(await t.world()).sudden) { await p.waitForFunction(() => window.__skyline.game.world.sudden, null, { timeout: 9000 }); await t.go(); await out(); }
       const y = await t.at('results', 25000); if (!y) return ok('match ends on the results', false, await t.world());
       await t.settled(); return true;
     },
